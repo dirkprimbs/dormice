@@ -2,7 +2,7 @@
 // Wortwahl: "Siebenschläfer" durchgehend (nicht "Schläfer", das klingt nach Geheimagent),
 // "aufdecken" für das Umdrehen eines Feldes, "Blatt" für die Markierung, du-Form.
 const SIZE = { s: 'Kleine', m: 'Mittlere', l: 'Große' };
-const GRID = { square: 'Quadrate', hex: 'Sechsecke', tri: 'Dreiecke' };
+const GRID = { square: 'Quadrate', hex: 'Sechsecke', tri: 'Dreiecke', oct: 'Achtecke', cairo: 'Fünfecke' };
 const DENSITY = { calm: 'wenige', standard: 'einige', tricky: 'viele' };
 
 export default {
@@ -69,6 +69,10 @@ export default {
   'chapter.twotone.blurb': 'Jeder Hinweis zählt zwei Farben getrennt.',
   'chapter.trellis': 'Das Spalier',
   'chapter.trellis.blurb': 'Dreiecke haben zwölf Nachbarn.',
+  'chapter.parquet': 'Das Parkett',
+  'chapter.parquet.blurb': 'Große Achtecke, kleine Quadrate dazwischen.',
+  'chapter.cobbles': 'Das Pflaster',
+  'chapter.cobbles.blurb': 'Fünfecke, verlegt wie ein altes Pflaster.',
   'chapter.owls': 'Eulenwacht',
   'chapter.owls.blurb': 'Eulen sehen zwei Schritte weit.',
   'chapter.twins': 'Zwillingsnester',
@@ -85,6 +89,8 @@ export default {
   'opt.grid.square': 'Quadrate',
   'opt.grid.hex': 'Sechsecke',
   'opt.grid.tri': 'Dreiecke',
+  'opt.grid.oct': 'Achtecke',
+  'opt.grid.cairo': 'Fünfecke',
   'opt.size': 'Größe',
   'opt.size.s': 'Klein',
   'opt.size.m': 'Mittel',
@@ -195,6 +201,12 @@ export default {
   'rule.tri': 'Das Spalier',
   'rule.tri.body': (touch) => `<p>Ein Dreieck zählt jedes Feld, mit dem es eine <b>Ecke</b> teilt: zwölf insgesamt, nicht nur die drei an seinen Seiten.</p>
       <p>${touch ? 'Drück lange auf eine Zahl' : 'Zeig mit der Maus auf eine Zahl'}, dann siehst du genau, welche Felder sie zählt.</p>`,
+  'rule.oct': 'Das Parkett',
+  'rule.oct.body': (touch) => `<p>Achtecke berühren <b>acht</b> Felder: vier Achtecke und vier kleine Quadrate. Ein kleines Quadrat berührt nur die <b>vier</b> Achtecke um sich herum, seine Zahlen bleiben also klein und verraten viel.</p>
+      <p>Reihenhinweise zählen nur die Achtecke in ihrer Reihe.</p>`,
+  'rule.cairo': 'Das Pflaster',
+  'rule.cairo.body': (touch) => `<p>Jeder Stein ist ein Fünfeck. Ein Stein zählt jedes Feld, mit dem er eine <b>Ecke</b> teilt: in der Mitte des Gartens <b>sieben</b> insgesamt.</p>
+      <p>${touch ? 'Drück lange auf eine Zahl' : 'Zeig mit der Maus auf eine Zahl'}, dann siehst du genau, welche Steine sie zählt.</p>`,
   'rule.counts': 'Blumenbeete',
   'rule.counts.body': () => `<p>Der Garten ist in farbige Beete aufgeteilt. Die Farbfelder über dem Spielfeld zeigen, wie viele Siebenschläfer jede Farbe <b>noch versteckt</b>.</p>
       <p>Steht eine Farbe auf 0, ist der Rest dieser Farbe sicher. Hat sie noch genauso viele Felder wie Siebenschläfer, schläft unter jedem davon einer.</p>`,

@@ -15,6 +15,8 @@ export const RULES = {
   basics: card('basics', how),
   hex: card('hex', () => null),
   tri: card('tri', touch),
+  oct: card('oct', touch),
+  cairo: card('cairo', touch),
   counts: card('counts', () => null),
   lines: card('lines', touch),
   split: card('split', () => null),

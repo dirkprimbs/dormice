@@ -15,12 +15,19 @@ test('neighbour counts per grid', () => {
   assert.equal(inner('square', 5, 5), 8);
   assert.equal(inner('hex', 5, 5), 6);
   assert.equal(inner('tri', 9, 5), 12);
+  assert.equal(inner('oct', 5, 5), 8);
+  assert.equal(inner('cairo', 6, 6), 7);
+  const oct = buildBoard({ grid: 'oct', w: 5, h: 5 }, makeRng(1));
+  assert.equal(oct.cells.length, 25 + 16);
+  assert.ok(oct.cells.filter((c) => c.pts.length === 4).every((c) => c.nb.length === 4), 'a small square touches its four octagons');
+  assert.equal(oct.lines.length, 10, 'rows and columns of octagons only');
+  assert.equal(buildBoard({ grid: 'cairo', w: 6, h: 6 }, makeRng(1)).cells.length, 2 * 5 * 6);
   assert.equal(buildBoard({ grid: 'hex', w: 7, shape: 'hexagon' }, makeRng(1)).cells.length, 37);
 });
 
 test('shaped boards stay in one piece', () => {
   for (const shape of ['round', 'ring', 'diamond', 'ponds'])
-    for (const grid of ['square', 'hex', 'tri']) {
+    for (const grid of ['square', 'hex', 'tri', 'oct', 'cairo']) {
       const b = buildBoard({ grid, w: 14, h: 12, shape }, makeRng(shape + grid));
       const seen = new Set([0]), stack = [0];
       while (stack.length) for (const x of b.cells[stack.pop()].nb) if (!seen.has(x)) { seen.add(x); stack.push(x); }
@@ -49,7 +56,7 @@ test('every journey level is solvable at its stated depth, deterministically', (
 });
 
 test('free play: every option combination generates and solves', () => {
-  for (const grid of ['square', 'hex', 'tri'])
+  for (const grid of FREE_OPTS.grid)
     for (const color of ['none', 'counts', 'split', 'twins'])
       for (const shape of ['rect', 'round', 'diamond', 'ring', 'ponds', 'hexagon'])
         for (const extras of [0, 1]) {
@@ -124,6 +131,49 @@ test('unlocking and daily', () => {
     assert.ok(simulate(p, p.start, 3).solved);
   }
   assert.ok(SIZES.square.l[0] === 30);
+});
+
+// Progress is saved by level id. An update may add chapters, but must keep every id, every
+// board and every chapter a player has already opened.
+const V1_IDS = ['meadow', 5, 'honeycomb', 4, 'beds', 4, 'rows', 4, 'twotone', 4, 'trellis', 4, 'owls', 4, 'twins', 4, 'wild', 6];
+test('an update keeps 1.0 progress: same levels, same boards, nothing closes again', () => {
+  const v1 = [];
+  for (let i = 0; i < V1_IDS.length; i += 2) {
+    const ch = [];
+    for (let n = 1; n <= V1_IDS[i + 1]; n++) ch.push(`${V1_IDS[i]}-${n}`);
+    v1.push(ch);
+  }
+  for (const ch of v1) for (const id of ch) {
+    const lv = LEVELS.find((l) => l.id === id);
+    assert.ok(lv, `${id} still exists`);
+    assert.equal(lv.seed, `journey:${id.replace(/-(\d+)$/, ':$1')}`, id);
+  }
+  // The 1.0 rule: a level opens after the one before it; a chapter after half of the chapter before.
+  const v1Open = (ci, li, pr) => (li > 0 ? !!pr[v1[ci][li - 1]] : ci === 0 || v1[ci - 1].filter((id) => pr[id]).length >= Math.ceil(v1[ci - 1].length / 2));
+  const rng = makeRng('progress');
+  for (let k = 0; k < 400; k++) {
+    const pr = {}, p = rng.next();
+    for (const ch of v1) for (const id of ch) if (rng.next() < p) pr[id] = { stars: 1, best: 60 };
+    v1.forEach((ch, ci) => ch.forEach((id, li) => {
+      if (v1Open(ci, li, pr)) assert.ok(isUnlocked(LEVELS.find((l) => l.id === id), pr), `${id} closed again with ${Object.keys(pr)}`);
+    }));
+  }
+});
+
+test('days before the new daily gardens keep the garden they had', () => {
+  const was = { '2026-01-01': 'square 11x11 split', '2026-06-15': 'hex 13x13 twins', '2026-11-30': 'square 11x11 counts', '2026-12-13': 'hex 13x13' };
+  for (const [day, garden] of Object.entries(was)) {
+    const s = dailyPuzzle(day).spec;
+    assert.equal(`${s.grid} ${s.w}x${s.h} ${s.rules?.color || ''}`.trim(), garden, day);
+  }
+  const grids = new Set();
+  for (let d = 1; d <= 60; d++) {
+    const day = new Date(2027, 0, d);
+    const { spec, seed } = dailyPuzzle(`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`);
+    grids.add(spec.grid);
+    if (spec.grid === 'oct' || spec.grid === 'cairo') { const p = generate(spec, seed); assert.ok(simulate(p, p.start, 3).solved, seed); }
+  }
+  assert.ok(grids.has('oct') && grids.has('cairo'), 'new gardens turn up after the switch');
 });
 
 test('row clues are needed on every journey level that has them', () => {

@@ -1,6 +1,6 @@
 // Offline support: try the network first so updates arrive immediately,
 // fall back to the last copy we saw when there is no connection.
-const CACHE = 'dormice-v2';
+const CACHE = 'dormice-v3';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon.svg',
   'fonts/Fraunces-SoftBold.ttf',

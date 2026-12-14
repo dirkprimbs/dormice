@@ -4,6 +4,10 @@
 // needs to know which grid it is playing on.
 const S = Math.sqrt(3) / 2;
 export const TRI = 1.5; // triangle side length, in board units
+export const OCT = 1.5; // octagon width, in board units
+const OCT_SIDE = 0.2; // an octagon's top side, as a share of its width; the rest goes to the cut corners
+export const CAIRO = 1.35; // size of the square grid a Cairo pavement is drawn on, in board units
+const CAIRO_BAR = 0.55; // bar length as a share of a square; about 0.55 makes every side the same length
 
 const vkey = (x, y) => Math.round(x * 1000) + ',' + Math.round(y * 1000);
 
@@ -36,6 +40,43 @@ function rawCells(grid, w, h, shape) {
           : [[x - TRI / 2, y], [x + TRI / 2, y], [x, y + H]];
         raw.push({ pts, L: [r], O: [c] });
       }
+  } else if (grid === 'oct') {
+    // Octagons on a square lattice, with a small square (a diamond) in every gap
+    // between four of them. The cut corners are deeper than on a regular octagon so
+    // the squares are big enough to carry a number. Only octagons form rows.
+    const P = OCT * OCT_SIDE, d = (OCT - P) / 2;
+    for (let r = 0; r < h; r++)
+      for (let c = 0; c < w; c++) {
+        const x = c * OCT, y = r * OCT, a = OCT / 2, b = P / 2;
+        raw.push({
+          pts: [[x - b, y - a], [x + b, y - a], [x + a, y - b], [x + a, y + b], [x + b, y + a], [x - b, y + a], [x - a, y + b], [x - a, y - b]],
+          L: [r, c], O: [c, r],
+        });
+      }
+    for (let r = 0; r < h - 1; r++)
+      for (let c = 0; c < w - 1; c++) {
+        const x = (c + 0.5) * OCT, y = (r + 0.5) * OCT;
+        raw.push({ pts: [[x, y - d], [x + d, y], [x, y + d], [x - d, y]], L: [null, null], O: [0, 0] });
+      }
+  } else if (grid === 'cairo') {
+    // Cairo pavement: one pentagon for every inner edge of a w × h square grid. Each square
+    // holds a short bar, lying in checkerboard squares and standing in the others; a pentagon
+    // runs from the bar on one side of its edge to the bar on the other. No rows here.
+    const C = CAIRO, t = CAIRO_BAR, tip = (0.5 - t / 2) * C, half = (t / 2) * C;
+    for (let j = 0; j < h; j++)
+      for (let i = 1; i < w; i++) {
+        // Vertical edge x = i between squares (i-1, j) and (i, j); the lying-bar square holds the tip.
+        const x = i * C, y = j * C, cy = y + C / 2, left = (i - 1 + j) % 2 === 0;
+        const xt = left ? x - tip : x + tip, xb = left ? x + C / 2 : x - C / 2;
+        raw.push({ pts: [[x, y], [xb, cy - half], [xb, cy + half], [x, y + C], [xt, cy]], L: [], O: [] });
+      }
+    for (let j = 1; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        // Horizontal edge y = j between squares (i, j-1) and (i, j); the standing-bar square holds the tip.
+        const x = i * C, y = j * C, cx = x + C / 2, above = (i + j - 1) % 2 === 1;
+        const yt = above ? y - tip : y + tip, yb = above ? y + C / 2 : y - C / 2;
+        raw.push({ pts: [[x, y], [cx - half, yb], [cx + half, yb], [x + C, y], [cx, yt]], L: [], O: [] });
+      }
   } else {
     for (let r = 0; r < h; r++)
       for (let c = 0; c < w; c++)
@@ -55,6 +96,8 @@ const STEPS = {
   square: [[1, 0], [0, 1]],
   hex: [[1, 0], [0.5, S], [-0.5, S]],
   tri: [[TRI * 0.8, 0]],
+  oct: [[OCT * 0.9, 0], [0, OCT * 0.9]],
+  cairo: [],
 };
 
 function applyShape(raw, shape, rng) {
@@ -124,6 +167,7 @@ export function buildBoard({ grid = 'square', w = 9, h = 9, shape = 'rect' }, rn
   STEPS[grid].forEach((step, d) => {
     const groups = new Map();
     for (const c of cells) {
+      if (c.L[d] == null) continue; // a tile outside every row, like the small squares between octagons
       if (!groups.has(c.L[d])) groups.set(c.L[d], []);
       groups.get(c.L[d]).push(c);
     }

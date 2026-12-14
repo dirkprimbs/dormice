@@ -6,9 +6,16 @@ const sq = (w, h, extra) => ({ grid: 'square', w, h, ...extra });
 const hex = (w, h, extra) => ({ grid: 'hex', w, h, ...extra });
 const comb = (d, extra) => ({ grid: 'hex', w: d, h: d, shape: 'hexagon', ...extra });
 const tri = (w, h, extra) => ({ grid: 'tri', w, h, ...extra });
+const oct = (w, h, extra) => ({ grid: 'oct', w, h, ...extra });
+const cairo = (w, h, extra) => ({ grid: 'cairo', w, h, ...extra });
 
 // level: how deep the reasoning has to go (1 one clue, 2 two clues, 3 anything).
 // Chapter titles and blurbs are in the language files, as chapter.<id> and chapter.<id>.blurb.
+// Saved progress is keyed by level id (`<chapter>-<n>`), so a chapter is never renamed and its
+// levels are never reordered; new chapters can go anywhere. A chapter opens once half of the
+// chapter named in `after` is done (default: the one before it). Chapters added in an update
+// name an `after`, and so does the chapter that used to follow that one, so no chapter a
+// player has already opened closes again.
 export const CHAPTERS = [
   { id: 'meadow', levels: [
     sq(5, 5, { mines: 3, level: 1, guided: true }),
@@ -47,13 +54,26 @@ export const CHAPTERS = [
     tri(17, 9, { density: 0.14, level: 2 }),
     tri(21, 10, { shape: 'round', density: 0.15, level: 3 }),
   ] },
-  { id: 'owls', levels: [
+  // Added in 1.1.
+  { id: 'parquet', after: 'trellis', levels: [
+    oct(5, 5, { mines: 5, level: 1 }),
+    oct(7, 7, { density: 0.13, level: 2 }),
+    oct(8, 8, { density: 0.15, level: 2, rules: { lines: 0.6 } }),
+    oct(10, 10, { shape: 'round', density: 0.16, level: 3 }),
+  ] },
+  { id: 'cobbles', after: 'parquet', levels: [
+    cairo(6, 6, { mines: 7, level: 1 }),
+    cairo(8, 8, { density: 0.14, level: 2 }),
+    cairo(9, 9, { density: 0.16, level: 2, rules: { color: 'counts' } }),
+    cairo(12, 10, { shape: 'ponds', density: 0.17, level: 3 }),
+  ] },
+  { id: 'owls', after: 'trellis', levels: [
     sq(7, 7, { density: 0.14, level: 1, rules: { owls: 0.25 } }),
     sq(9, 9, { density: 0.16, level: 2, rules: { owls: 0.3 } }),
     hex(10, 10, { density: 0.17, level: 2, rules: { owls: 0.3 } }),
     sq(12, 12, { shape: 'ponds', density: 0.17, level: 3, rules: { owls: 0.3 } }),
   ] },
-  { id: 'twins', levels: [
+  { id: 'twins', after: 'owls', levels: [
     sq(7, 7, { density: 0.14, level: 1, rules: { color: 'twins' } }),
     sq(9, 9, { density: 0.16, level: 2, rules: { color: 'twins' } }),
     comb(11, { density: 0.17, level: 2, rules: { color: 'twins' } }),
@@ -81,7 +101,8 @@ CHAPTERS.forEach((ch, ci) => ch.levels.forEach((spec, li) => {
 export function isUnlocked(level, progress) {
   if (level.index > 0) return !!progress[CHAPTERS[level.chapter].levels[level.index - 1].id];
   if (level.chapter === 0) return true;
-  const prev = CHAPTERS[level.chapter - 1].levels;
+  const ch = CHAPTERS[level.chapter];
+  const prev = (ch.after ? CHAPTERS.find((c) => c.id === ch.after) : CHAPTERS[level.chapter - 1]).levels;
   return prev.filter((l) => progress[l.id]).length >= Math.ceil(prev.length / 2);
 }
 
@@ -101,13 +122,24 @@ const DAILY = [
   sq(13, 13, { shape: 'diamond', density: 0.18, rules: { lines: 0.5, owls: 0.2 } }),
   tri(19, 10, { density: 0.14, rules: { color: 'counts' } }),
 ];
+// Gardens added in 1.1. They join the draw only from this date on, so every earlier day
+// keeps the garden it had (players can replay past days from Records).
+export const DAILY_V2_FROM = '2026-12-14';
+const DAILY_V2 = [
+  oct(9, 9, { density: 0.15 }),
+  oct(9, 9, { density: 0.16, rules: { lines: 0.5 } }),
+  oct(10, 10, { shape: 'round', density: 0.16, rules: { color: 'split' } }),
+  cairo(10, 10, { density: 0.16 }),
+  cairo(10, 10, { density: 0.16, rules: { color: 'counts' } }),
+  cairo(11, 10, { shape: 'ponds', density: 0.16, rules: { owls: 0.25 } }),
+];
 
 export const dateKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export function dailyPuzzle(key = dateKey()) {
   const rng = makeRng('daily:' + key);
-  return { spec: { ...rng.pick(DAILY), noGuess: true, level: 3, minTier: 2 }, seed: 'daily:' + key };
+  return { spec: { ...rng.pick(key >= DAILY_V2_FROM ? DAILY.concat(DAILY_V2) : DAILY), noGuess: true, level: 3, minTier: 2 }, seed: 'daily:' + key };
 }
 
 // ---- Free play ----
@@ -115,12 +147,16 @@ export const SIZES = {
   square: { s: [9, 9], m: [16, 16], l: [30, 16] },
   hex: { s: [9, 9], m: [14, 13], l: [24, 15] },
   tri: { s: [13, 7], m: [21, 10], l: [33, 14] },
+  oct: { s: [7, 7], m: [11, 11], l: [20, 12] },   // about 85, 220 and 450 tiles, octagons and squares together
+  cairo: { s: [7, 7], m: [11, 11], l: [20, 12] }, // about 85, 220 and 450 pentagons
 };
 const COMB = { s: 9, m: 13, l: 19 };
 const DENSITY = {
   square: { calm: 0.1235, standard: 0.15625, tricky: 0.20625 },
   hex: { calm: 0.12, standard: 0.16, tricky: 0.2 },
   tri: { calm: 0.1, standard: 0.13, tricky: 0.16 },
+  oct: { calm: 0.11, standard: 0.14, tricky: 0.18 },
+  cairo: { calm: 0.12, standard: 0.15, tricky: 0.19 },
 };
 
 export const FREE_DEFAULT = {
@@ -131,7 +167,7 @@ export const FREE_DEFAULT = {
 // The free-play choices; their labels are opt.<option> and opt.<option>.<value> in the language files.
 // Every one of them can also be 'random', which is settled afresh for each new garden.
 export const FREE_OPTS = {
-  grid: ['square', 'hex', 'tri'],
+  grid: ['square', 'hex', 'tri', 'oct', 'cairo'],
   size: ['s', 'm', 'l'],
   density: ['calm', 'standard', 'tricky'],
   shape: ['rect', 'hexagon', 'round', 'diamond', 'ring', 'ponds'],
@@ -157,7 +193,7 @@ export function freeSpec(cfg, portrait = false) {
   }
   spec.density = DENSITY[cfg.grid][cfg.density];
   if (cfg.color !== 'none') { spec.rules.color = cfg.color; if (cfg.color === 'split') spec.density *= 1.15; }
-  if (cfg.lines) spec.rules.lines = 0.6;
+  if (cfg.lines && cfg.grid !== 'cairo') spec.rules.lines = 0.6;
   if (cfg.owls && cfg.grid !== 'tri') spec.rules.owls = 0.3;
   return spec;
 }
@@ -170,6 +206,8 @@ function extent(grid, w, h, shape, lines) {
   if (grid === 'hex' && shape === 'hexagon') return [w + m, (w - 1) * S + 2 / Math.sqrt(3) + m];
   if (grid === 'hex') return [w + (h > 1 ? 0.5 : 0) + m, (h - 1) * S + 2 / Math.sqrt(3) + m];
   if (grid === 'tri') return [(w + 1) * 0.75 + m, h * 1.5 * S + (lines ? 0.6 : m)];
+  if (grid === 'oct') return [w * 1.5 + m, h * 1.5 + m];
+  if (grid === 'cairo') return [w * 1.35 + 0.6, h * 1.35 + 0.6]; // never has row clues
   return [w + m, h + m];
 }
 const combTiles = (d) => { const r = (d - 1) >> 1; return 3 * r * (r + 1) + 1; };
@@ -202,6 +240,8 @@ export function rulesOf(spec) {
   const r = spec.rules || {}, out = ['basics'];
   if (spec.grid === 'hex') out.push('hex');
   if (spec.grid === 'tri') out.push('tri');
+  if (spec.grid === 'oct') out.push('oct');
+  if (spec.grid === 'cairo') out.push('cairo');
   if (r.color === 'counts') out.push('counts');
   if (r.lines) out.push('lines');
   if (r.color === 'split') out.push('split');

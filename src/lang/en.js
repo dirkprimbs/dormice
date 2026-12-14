@@ -1,7 +1,7 @@
 // English. Every other language file has exactly the same keys (tests/i18n.test.js checks).
 // A value is either text or a function that builds the text from the values it is given.
 const SIZE = { s: 'Small', m: 'Medium', l: 'Large' };
-const GRID = { square: 'squares', hex: 'hexagons', tri: 'triangles' };
+const GRID = { square: 'squares', hex: 'hexagons', tri: 'triangles', oct: 'octagons', cairo: 'pentagons' };
 const DENSITY = { calm: 'few', standard: 'some', tricky: 'many' };
 const plural = (n, one, many) => (n === 1 ? one : many);
 
@@ -73,6 +73,10 @@ export default {
   'chapter.twotone.blurb': 'Every clue counts two colours separately.',
   'chapter.trellis': 'The Trellis',
   'chapter.trellis.blurb': 'Triangles touch twelve neighbours.',
+  'chapter.parquet': 'The Parquet',
+  'chapter.parquet.blurb': 'Big octagons, small squares between them.',
+  'chapter.cobbles': 'The Cobbles',
+  'chapter.cobbles.blurb': 'Pentagons laid like an old pavement.',
   'chapter.owls': 'Owl Watch',
   'chapter.owls.blurb': 'Ringed clues see two steps away.',
   'chapter.twins': 'Twin Nests',
@@ -90,6 +94,8 @@ export default {
   'opt.grid.square': 'Squares',
   'opt.grid.hex': 'Hexagons',
   'opt.grid.tri': 'Triangles',
+  'opt.grid.oct': 'Octagons',
+  'opt.grid.cairo': 'Pentagons',
   'opt.size': 'Size',
   'opt.size.s': 'Small',
   'opt.size.m': 'Medium',
@@ -207,6 +213,12 @@ export default {
   'rule.tri': 'The trellis',
   'rule.tri.body': (touch) => `<p>A triangle counts every tile that shares a <b>corner</b> with it: twelve in all, not just the three along its sides.</p>
       <p>${touch ? 'Press and hold' : 'Hover over'} a number to see exactly which tiles it is counting.</p>`,
+  'rule.oct': 'The parquet',
+  'rule.oct.body': (touch) => `<p>Octagons touch <b>eight</b> tiles: four octagons and four small squares. A small square touches only the <b>four</b> octagons around it, so its numbers stay small and say a lot.</p>
+      <p>Row clues count only the octagons in their row.</p>`,
+  'rule.cairo': 'The cobbles',
+  'rule.cairo.body': (touch) => `<p>Every stone is a pentagon. A stone counts every tile it shares a <b>corner</b> with: <b>seven</b> in all, in the middle of the garden.</p>
+      <p>${touch ? 'Press and hold' : 'Hover over'} a number to see exactly which stones it is counting.</p>`,
   'rule.counts': 'Flowerbeds',
   'rule.counts.body': () => `<p>The garden is planted in coloured beds. The chips above the board show how many sleepers each colour <b>still hides</b>.</p>
       <p>When a colour reaches 0, everything left in it is safe. When it has as many tiles left as sleepers, every one of them is taken.</p>`,

@@ -160,7 +160,9 @@ export class BoardView {
       el('polygon', { class: 'base', points: pts }, g);
       el('polygon', { class: 'top', points: pts }, g);
       el('polygon', { class: 'edge', points: shrink(0.07) }, g); // outline for highlights
-      const ct = el('g', { class: 'ct', transform: `translate(${(cell.x * U).toFixed(1)} ${(cell.y * U).toFixed(1)})` }, g);
+      // Small tiles (the squares between octagons) draw their number or icon a little smaller.
+      const k = Math.min(1, (inr - 0.13) / 0.3);
+      const ct = el('g', { class: 'ct', transform: `translate(${(cell.x * U).toFixed(1)} ${(cell.y * U).toFixed(1)})${k < 1 ? ` scale(${k.toFixed(2)})` : ''}` }, g);
       return { g, ct, floor, html: '' };
     });
     const labels = el('g', { class: 'labels' }, svg);

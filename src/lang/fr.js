@@ -1,7 +1,7 @@
 // Français. Mêmes clés que en.js (tests/i18n.test.js le vérifie).
 // Vocabulaire : « loirs » partout, « retourner » une case, « feuille » pour le marquage, tutoiement.
 // Typographie : espace fine insécable (U+202F) avant : ? ! ; — ne pas la remplacer par une espace normale.
-const GRID = { square: 'carrés', hex: 'hexagones', tri: 'triangles' };
+const GRID = { square: 'carrés', hex: 'hexagones', tri: 'triangles', oct: 'octogones', cairo: 'pentagones' };
 const DENSITY = { calm: 'peu de loirs', standard: 'pas mal de loirs', tricky: 'beaucoup de loirs' };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 // « Petits carrés », « Carrés moyens », « Grands carrés » : moyen se place après le nom.
@@ -71,6 +71,10 @@ export default {
   'chapter.twotone.blurb': 'Chaque indice compte deux couleurs à part.',
   'chapter.trellis': 'Le treillage',
   'chapter.trellis.blurb': 'Les triangles ont douze voisines.',
+  'chapter.parquet': 'Le parquet',
+  'chapter.parquet.blurb': 'De grands octogones, de petits carrés entre eux.',
+  'chapter.cobbles': 'Les pavés',
+  'chapter.cobbles.blurb': 'Des pentagones posés comme un vieux pavage.',
   'chapter.owls': 'Les chouettes veillent',
   'chapter.owls.blurb': 'Les chouettes voient à deux pas.',
   'chapter.twins': 'Les nids jumeaux',
@@ -87,6 +91,8 @@ export default {
   'opt.grid.square': 'Carrés',
   'opt.grid.hex': 'Hexagones',
   'opt.grid.tri': 'Triangles',
+  'opt.grid.oct': 'Octogones',
+  'opt.grid.cairo': 'Pentagones',
   'opt.size': 'Taille',
   'opt.size.s': 'Petit',
   'opt.size.m': 'Moyen',
@@ -197,6 +203,12 @@ export default {
   'rule.tri': 'Le treillage',
   'rule.tri.body': (touch) => `<p>Un triangle compte toutes les cases avec lesquelles il partage un <b>coin</b> : douze en tout, pas seulement les trois le long de ses côtés.</p>
       <p>${touch ? 'Appuie longuement sur' : 'Passe la souris sur'} un nombre pour voir exactement quelles cases il compte.</p>`,
+  'rule.oct': 'Le parquet',
+  'rule.oct.body': (touch) => `<p>Un octogone touche <b>huit</b> cases : quatre octogones et quatre petits carrés. Un petit carré ne touche que les <b>quatre</b> octogones qui l’entourent : ses nombres restent petits et en disent long.</p>
+      <p>Les indices de ligne ne comptent que les octogones de leur ligne.</p>`,
+  'rule.cairo': 'Les pavés',
+  'rule.cairo.body': (touch) => `<p>Chaque pavé est un pentagone. Un pavé compte toutes les cases avec lesquelles il partage un <b>coin</b> : <b>sept</b> en tout, au milieu du jardin.</p>
+      <p>${touch ? 'Appuie longuement sur' : 'Passe la souris sur'} un nombre pour voir exactement quels pavés il compte.</p>`,
   'rule.counts': 'Les plates-bandes',
   'rule.counts.body': () => `<p>Le jardin est divisé en plates-bandes colorées. Les pastilles au-dessus du plateau indiquent combien de loirs chaque couleur <b>cache encore</b>.</p>
       <p>Quand une couleur tombe à 0, tout ce qui en reste est sûr. Quand il lui reste autant de cases que de loirs, un loir dort sous chacune.</p>`,
