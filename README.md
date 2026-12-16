@@ -10,10 +10,10 @@ a lot more to find from there.
 ## What you get
 
 - **The classic game** on square boards: Beginner, Intermediate and Expert.
-- **Honeycombs, triangles, octagon parquet and Cairo-style pentagon paving**, and gardens in shapes like rings, diamonds and ponds.
+- **Honeycombs, triangles, octagon parquet, Cairo-style pentagon paving, stacked blocks, petals, stars, courtyard tiles, pinwheels and never-repeating Penrose rhombs**, and gardens in shapes like rings, diamonds and ponds.
 - **Colour rules**: flowerbeds that count their own sleepers, sun-and-shade clues that count two colours apart, and twin nests that hold two or none.
 - **Extra clues**: numbers along the edge that count a whole row, and owls that see two steps away.
-- **A Journey** of 47 levels that teaches one idea at a time, a new **daily garden** every day, and **free play** where you mix everything yourself.
+- **A Journey** of 77 levels that teaches one idea at a time, a new **daily garden** every day, and **free play** where you mix everything yourself.
 - **No guessing**: every board can be finished by thinking. Stuck? The hint explains the next step instead of just showing it.
 - **Records** for your fastest times, light and dark themes, and mouse, touch or keyboard play.
 

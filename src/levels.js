@@ -1,6 +1,7 @@
 // The Journey (a fixed sequence of seeded puzzles that introduces one idea
 // at a time), the daily puzzle, and the free-play option tables.
 import { makeRng } from './rng.js';
+import { PITCH, OVERHANG, NO_LINES, NO_OWLS } from './topology.js';
 
 const sq = (w, h, extra) => ({ grid: 'square', w, h, ...extra });
 const hex = (w, h, extra) => ({ grid: 'hex', w, h, ...extra });
@@ -8,6 +9,12 @@ const comb = (d, extra) => ({ grid: 'hex', w: d, h: d, shape: 'hexagon', ...extr
 const tri = (w, h, extra) => ({ grid: 'tri', w, h, ...extra });
 const oct = (w, h, extra) => ({ grid: 'oct', w, h, ...extra });
 const cairo = (w, h, extra) => ({ grid: 'cairo', w, h, ...extra });
+const rhomb = (w, h, extra) => ({ grid: 'rhomb', w, h, ...extra });
+const floret = (w, h, extra) => ({ grid: 'floret', w, h, ...extra });
+const kagome = (w, h, extra) => ({ grid: 'kagome', w, h, ...extra });
+const court = (w, h, extra) => ({ grid: 'court', w, h, ...extra });
+const snub = (w, h, extra) => ({ grid: 'snub', w, h, ...extra });
+const penrose = (w, h, extra) => ({ grid: 'penrose', w, h, ...extra });
 
 // level: how deep the reasoning has to go (1 one clue, 2 two clues, 3 anything).
 // Chapter titles and blurbs are in the language files, as chapter.<id> and chapter.<id>.blurb.
@@ -67,6 +74,43 @@ export const CHAPTERS = [
     cairo(9, 9, { density: 0.16, level: 2, rules: { color: 'counts' } }),
     cairo(12, 10, { shape: 'ponds', density: 0.17, level: 3 }),
   ] },
+  // Added in 1.2.
+  { id: 'blocks', after: 'cobbles', levels: [
+    rhomb(6, 6, { mines: 4, level: 1 }),
+    rhomb(8, 8, { density: 0.13, level: 2 }),
+    rhomb(9, 9, { density: 0.15, level: 2, rules: { color: 'counts' } }),
+    rhomb(11, 10, { shape: 'round', density: 0.16, level: 3 }),
+  ] },
+  { id: 'blossoms', after: 'blocks', levels: [
+    floret(6, 6, { mines: 5, level: 1 }),
+    floret(8, 8, { density: 0.14, level: 2 }),
+    floret(9, 9, { density: 0.15, level: 2, rules: { owls: 0.25 } }),
+    floret(11, 10, { shape: 'ponds', density: 0.17, level: 3 }),
+  ] },
+  { id: 'stars', after: 'blossoms', levels: [
+    kagome(6, 6, { mines: 4, level: 1 }),
+    kagome(8, 8, { density: 0.13, level: 2 }),
+    kagome(9, 9, { density: 0.15, level: 2, rules: { color: 'split' } }),
+    kagome(11, 10, { shape: 'round', density: 0.16, level: 3 }),
+  ] },
+  { id: 'courtyard', after: 'stars', levels: [
+    court(6, 6, { mines: 5, level: 1 }),
+    court(8, 8, { density: 0.14, level: 2 }),
+    court(9, 9, { density: 0.15, level: 2, rules: { color: 'counts' } }),
+    court(11, 10, { shape: 'diamond', density: 0.17, level: 3 }),
+  ] },
+  { id: 'mosaic', after: 'courtyard', levels: [
+    snub(6, 6, { mines: 4, level: 1 }),
+    snub(8, 8, { density: 0.12, level: 2 }),
+    snub(9, 9, { density: 0.14, level: 2, rules: { color: 'twins' } }),
+    snub(11, 10, { shape: 'ring', density: 0.15, level: 3 }),
+  ] },
+  { id: 'endless', after: 'mosaic', levels: [
+    penrose(6, 6, { mines: 5, level: 1 }),
+    penrose(8, 8, { density: 0.14, level: 2 }),
+    penrose(10, 9, { density: 0.15, level: 2, rules: { owls: 0.25 } }),
+    penrose(12, 10, { shape: 'round', density: 0.17, level: 3 }),
+  ] },
   { id: 'owls', after: 'trellis', levels: [
     sq(7, 7, { density: 0.14, level: 1, rules: { owls: 0.25 } }),
     sq(9, 9, { density: 0.16, level: 2, rules: { owls: 0.3 } }),
@@ -86,6 +130,15 @@ export const CHAPTERS = [
     sq(16, 16, { shape: 'ponds', density: 0.17, level: 3, rules: { color: 'twins', lines: 0.4, owls: 0.2 } }),
     hex(16, 14, { density: 0.22, level: 3, rules: { color: 'split', lines: 0.4 } }),
     sq(30, 16, { mines: 99, level: 3 }),
+  ] },
+  // Added in 1.2: the new tiles with the rules together. Opens from The Wild Garden, the chapter before it.
+  { id: 'beyond', levels: [
+    rhomb(13, 12, { shape: 'round', density: 0.17, level: 3, rules: { color: 'counts', owls: 0.25 } }),
+    floret(12, 11, { shape: 'ring', density: 0.2, level: 3, rules: { color: 'split' } }),
+    kagome(12, 11, { shape: 'ponds', density: 0.15, level: 3, rules: { color: 'twins' } }),
+    court(15, 14, { shape: 'diamond', density: 0.19, level: 3, rules: { color: 'split' } }),
+    snub(12, 11, { shape: 'round', density: 0.16, level: 3, rules: { color: 'counts' } }),
+    penrose(18, 12, { density: 0.19, level: 3, rules: { color: 'split', owls: 0.2 } }),
   ] },
 ];
 
@@ -133,13 +186,23 @@ const DAILY_V2 = [
   cairo(10, 10, { density: 0.16, rules: { color: 'counts' } }),
   cairo(11, 10, { shape: 'ponds', density: 0.16, rules: { owls: 0.25 } }),
 ];
+// Gardens added in 1.2, from this date on; it must not be earlier than the day 1.2 goes live.
+export const DAILY_V3_FROM = '2026-12-16';
+const DAILY_V3 = [
+  rhomb(10, 10, { density: 0.16 }),
+  floret(10, 10, { density: 0.16, rules: { color: 'counts' } }),
+  kagome(10, 10, { density: 0.15 }),
+  court(10, 10, { density: 0.16, rules: { color: 'split' } }),
+  snub(10, 10, { density: 0.14 }),
+  penrose(11, 10, { shape: 'round', density: 0.16 }),
+];
 
 export const dateKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export function dailyPuzzle(key = dateKey()) {
   const rng = makeRng('daily:' + key);
-  return { spec: { ...rng.pick(key >= DAILY_V2_FROM ? DAILY.concat(DAILY_V2) : DAILY), noGuess: true, level: 3, minTier: 2 }, seed: 'daily:' + key };
+  return { spec: { ...rng.pick(key >= DAILY_V3_FROM ? DAILY.concat(DAILY_V2, DAILY_V3) : key >= DAILY_V2_FROM ? DAILY.concat(DAILY_V2) : DAILY), noGuess: true, level: 3, minTier: 2 }, seed: 'daily:' + key };
 }
 
 // ---- Free play ----
@@ -150,6 +213,7 @@ export const SIZES = {
   oct: { s: [7, 7], m: [11, 11], l: [20, 12] },   // about 85, 220 and 450 tiles, octagons and squares together
   cairo: { s: [7, 7], m: [11, 11], l: [20, 12] }, // about 85, 220 and 450 pentagons
 };
+for (const g of Object.keys(PITCH)) SIZES[g] = { s: [9, 9], m: [14, 13], l: [22, 15] }; // w × h is about the tile count
 const COMB = { s: 9, m: 13, l: 19 };
 const DENSITY = {
   square: { calm: 0.1235, standard: 0.15625, tricky: 0.20625 },
@@ -157,6 +221,12 @@ const DENSITY = {
   tri: { calm: 0.1, standard: 0.13, tricky: 0.16 },
   oct: { calm: 0.11, standard: 0.14, tricky: 0.18 },
   cairo: { calm: 0.12, standard: 0.15, tricky: 0.19 },
+  rhomb: { calm: 0.11, standard: 0.14, tricky: 0.17 },
+  floret: { calm: 0.12, standard: 0.15, tricky: 0.19 },
+  kagome: { calm: 0.11, standard: 0.14, tricky: 0.17 },
+  court: { calm: 0.12, standard: 0.15, tricky: 0.18 },
+  snub: { calm: 0.1, standard: 0.13, tricky: 0.16 },
+  penrose: { calm: 0.12, standard: 0.15, tricky: 0.18 },
 };
 
 export const FREE_DEFAULT = {
@@ -167,7 +237,7 @@ export const FREE_DEFAULT = {
 // The free-play choices; their labels are opt.<option> and opt.<option>.<value> in the language files.
 // Every one of them can also be 'random', which is settled afresh for each new garden.
 export const FREE_OPTS = {
-  grid: ['square', 'hex', 'tri', 'oct', 'cairo'],
+  grid: ['square', 'hex', 'tri', 'oct', 'cairo', 'rhomb', 'floret', 'kagome', 'court', 'snub', 'penrose'],
   size: ['s', 'm', 'l'],
   density: ['calm', 'standard', 'tricky'],
   shape: ['rect', 'hexagon', 'round', 'diamond', 'ring', 'ponds'],
@@ -193,8 +263,8 @@ export function freeSpec(cfg, portrait = false) {
   }
   spec.density = DENSITY[cfg.grid][cfg.density];
   if (cfg.color !== 'none') { spec.rules.color = cfg.color; if (cfg.color === 'split') spec.density *= 1.15; }
-  if (cfg.lines && cfg.grid !== 'cairo') spec.rules.lines = 0.6;
-  if (cfg.owls && cfg.grid !== 'tri') spec.rules.owls = 0.3;
+  if (cfg.lines && !NO_LINES.has(cfg.grid)) spec.rules.lines = 0.6;
+  if (cfg.owls && !NO_OWLS.has(cfg.grid)) spec.rules.owls = 0.3;
   return spec;
 }
 
@@ -208,6 +278,7 @@ function extent(grid, w, h, shape, lines) {
   if (grid === 'tri') return [(w + 1) * 0.75 + m, h * 1.5 * S + (lines ? 0.6 : m)];
   if (grid === 'oct') return [w * 1.5 + m, h * 1.5 + m];
   if (grid === 'cairo') return [w * 1.35 + 0.6, h * 1.35 + 0.6]; // never has row clues
+  if (PITCH[grid]) return [w * PITCH[grid] + OVERHANG + 0.6, h * PITCH[grid] + OVERHANG + 0.6]; // nor have these
   return [w + m, h + m];
 }
 const combTiles = (d) => { const r = (d - 1) >> 1; return 3 * r * (r + 1) + 1; };
@@ -238,14 +309,11 @@ export function fitSpec(spec, room) {
 // Which "how it works" cards a puzzle needs, in teaching order.
 export function rulesOf(spec) {
   const r = spec.rules || {}, out = ['basics'];
-  if (spec.grid === 'hex') out.push('hex');
-  if (spec.grid === 'tri') out.push('tri');
-  if (spec.grid === 'oct') out.push('oct');
-  if (spec.grid === 'cairo') out.push('cairo');
+  if (spec.grid !== 'square') out.push(spec.grid);
   if (r.color === 'counts') out.push('counts');
   if (r.lines) out.push('lines');
   if (r.color === 'split') out.push('split');
-  if (r.owls && spec.grid !== 'tri') out.push('owls');
+  if (r.owls && !NO_OWLS.has(spec.grid)) out.push('owls');
   if (r.color === 'twins') out.push('twins');
   return out;
 }

@@ -1,14 +1,18 @@
 // Français. Mêmes clés que en.js (tests/i18n.test.js le vérifie).
 // Vocabulaire : « loirs » partout, « retourner » une case, « feuille » pour le marquage, tutoiement.
 // Typographie : espace fine insécable (U+202F) avant : ? ! ; — ne pas la remplacer par une espace normale.
-const GRID = { square: 'carrés', hex: 'hexagones', tri: 'triangles', oct: 'octogones', cairo: 'pentagones' };
+const GRID = { square: 'carrés', hex: 'hexagones', tri: 'triangles', oct: 'octogones', cairo: 'pentagones', rhomb: 'cubes', floret: 'pétales', kagome: 'étoiles', court: 'zelliges', snub: 'moulinets', penrose: 'losanges de Penrose' };
 const DENSITY = { calm: 'peu de loirs', standard: 'pas mal de loirs', tricky: 'beaucoup de loirs' };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 // « Petits carrés », « Carrés moyens », « Grands carrés » : moyen se place après le nom.
-const sized = (size, grid) => (size === 'm' ? `${cap(GRID[grid])} moyens` : `${size === 's' ? 'Petits' : 'Grands'} ${GRID[grid]}`);
+const FEM = new Set(['kagome']); // étoiles
+const sized = (size, grid) => {
+  const f = FEM.has(grid) ? 'es' : 's';
+  return size === 'm' ? `${cap(GRID[grid])} moyen${f}` : `${size === 's' ? 'Petit' : 'Grand'}${f} ${GRID[grid]}`;
+};
 
 export default {
-  'page.description': 'Un petit casse-tête logique tout doux où il ne faut réveiller personne. Le démineur classique sur carrés, hexagones et triangles, avec des indices de couleur et de ligne.',
+  'page.description': 'Un petit casse-tête logique tout doux où il ne faut réveiller personne. Le démineur classique sur carrés, hexagones, triangles et huit autres formes de cases, avec des indices de couleur et de ligne.',
   tagline: 'Un petit casse-tête tout doux : surtout, ne réveille personne.',
   stars: (n, of) => `${n} étoile${n === 1 ? '' : 's'} sur ${of}`,
   back: 'Retour',
@@ -75,12 +79,26 @@ export default {
   'chapter.parquet.blurb': 'De grands octogones, de petits carrés entre eux.',
   'chapter.cobbles': 'Les pavés',
   'chapter.cobbles.blurb': 'Des pentagones posés comme un vieux pavage.',
+  'chapter.blocks': 'Les cubes',
+  'chapter.blocks.blurb': 'Un seul losange, qui s’empile en cubes.',
+  'chapter.blossoms': 'Les fleurs',
+  'chapter.blossoms.blurb': 'Six pétales autour de chaque fleur.',
+  'chapter.stars': 'Les étoiles',
+  'chapter.stars.blurb': 'De grands hexagones, de petits triangles, posés en étoiles.',
+  'chapter.courtyard': 'Le patio',
+  'chapter.courtyard.blurb': 'Hexagones, carrés et triangles à la fois.',
+  'chapter.mosaic': 'La mosaïque',
+  'chapter.mosaic.blurb': 'Des carrés tournés, chacun entouré de triangles.',
+  'chapter.endless': 'Jamais deux fois',
+  'chapter.endless.blurb': 'Un sol dont le motif ne se répète jamais.',
   'chapter.owls': 'Les chouettes veillent',
   'chapter.owls.blurb': 'Les chouettes voient à deux pas.',
   'chapter.twins': 'Les nids jumeaux',
   'chapter.twins.blurb': 'Certains nids abritent deux loirs, ou aucun.',
   'chapter.wild': 'Le jardin sauvage',
   'chapter.wild.blurb': 'Tout ce que tu as appris, mélangé.',
+  'chapter.beyond': 'Derrière la haie',
+  'chapter.beyond.blurb': 'Les nouvelles cases et toutes les règles à la fois.',
 
   'free.title': 'Partie libre',
   'free.classics': 'Les classiques',
@@ -93,6 +111,12 @@ export default {
   'opt.grid.tri': 'Triangles',
   'opt.grid.oct': 'Octogones',
   'opt.grid.cairo': 'Pentagones',
+  'opt.grid.rhomb': 'Cubes',
+  'opt.grid.floret': 'Pétales',
+  'opt.grid.kagome': 'Étoiles',
+  'opt.grid.court': 'Patio',
+  'opt.grid.snub': 'Moulinets',
+  'opt.grid.penrose': 'Penrose',
   'opt.size': 'Taille',
   'opt.size.s': 'Petit',
   'opt.size.m': 'Moyen',
@@ -209,6 +233,24 @@ export default {
   'rule.cairo': 'Les pavés',
   'rule.cairo.body': (touch) => `<p>Chaque pavé est un pentagone. Un pavé compte toutes les cases avec lesquelles il partage un <b>coin</b> : <b>sept</b> en tout, au milieu du jardin.</p>
       <p>${touch ? 'Appuie longuement sur' : 'Passe la souris sur'} un nombre pour voir exactement quels pavés il compte.</p>`,
+  'rule.rhomb': 'Les cubes',
+  'rule.rhomb.body': (touch) => `<p>Chaque case est le même losange, et ensemble ils ressemblent à des cubes empilés. Un losange compte toutes les cases avec lesquelles il partage un <b>coin</b> : <b>dix</b> en tout, au milieu du jardin.</p>
+      <p>${touch ? 'Appuie longuement sur' : 'Passe la souris sur'} un nombre pour voir exactement quelles cases il compte.</p>`,
+  'rule.floret': 'Les fleurs',
+  'rule.floret.body': (touch) => `<p>Six pentagones se rejoignent au cœur de chaque fleur. Un pétale compte toutes les cases avec lesquelles il partage un <b>coin</b> : <b>huit</b> en tout, au milieu du jardin.</p>
+      <p>${touch ? 'Appuie longuement sur' : 'Passe la souris sur'} un nombre pour voir exactement quelles cases il compte.</p>`,
+  'rule.kagome': 'Les étoiles',
+  'rule.kagome.body': (touch) => `<p>Les hexagones ne se touchent que par les coins, avec des triangles entre eux. Un hexagone touche <b>douze</b> cases, un triangle seulement <b>six</b>.</p>
+      <p>${touch ? 'Appuie longuement sur' : 'Passe la souris sur'} un nombre pour voir exactement quelles cases il compte.</p>`,
+  'rule.court': 'Le patio',
+  'rule.court.body': (touch) => `<p>Chaque hexagone est entouré de carrés, avec un triangle à chaque coin. Un hexagone touche <b>douze</b> cases, un carré <b>huit</b> et un triangle <b>six</b>.</p>
+      <p>${touch ? 'Appuie longuement sur' : 'Passe la souris sur'} un nombre pour voir exactement quelles cases il compte.</p>`,
+  'rule.snub': 'La mosaïque',
+  'rule.snub.body': (touch) => `<p>Des carrés tournés dans un sens et dans l’autre, chacun entouré de triangles. Un carré touche <b>douze</b> cases, un triangle <b>neuf</b>.</p>
+      <p>${touch ? 'Appuie longuement sur' : 'Passe la souris sur'} un nombre pour voir exactement quelles cases il compte.</p>`,
+  'rule.penrose': 'Jamais deux fois',
+  'rule.penrose.body': (touch) => `<p>Des losanges larges et étroits, dans un motif qui ne se répète jamais. Une case en touche de <b>sept</b> à <b>onze</b> autres : regarde bien.</p>
+      <p>${touch ? 'Appuie longuement sur' : 'Passe la souris sur'} un nombre pour voir exactement quelles cases il compte.</p>`,
   'rule.counts': 'Les plates-bandes',
   'rule.counts.body': () => `<p>Le jardin est divisé en plates-bandes colorées. Les pastilles au-dessus du plateau indiquent combien de loirs chaque couleur <b>cache encore</b>.</p>
       <p>Quand une couleur tombe à 0, tout ce qui en reste est sûr. Quand il lui reste autant de cases que de loirs, un loir dort sous chacune.</p>`,

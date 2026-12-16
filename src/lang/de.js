@@ -2,11 +2,11 @@
 // Wortwahl: "Siebenschläfer" durchgehend (nicht "Schläfer", das klingt nach Geheimagent),
 // "aufdecken" für das Umdrehen eines Feldes, "Blatt" für die Markierung, du-Form.
 const SIZE = { s: 'Kleine', m: 'Mittlere', l: 'Große' };
-const GRID = { square: 'Quadrate', hex: 'Sechsecke', tri: 'Dreiecke', oct: 'Achtecke', cairo: 'Fünfecke' };
+const GRID = { square: 'Quadrate', hex: 'Sechsecke', tri: 'Dreiecke', oct: 'Achtecke', cairo: 'Fünfecke', rhomb: 'Würfel', floret: 'Blüten', kagome: 'Sterne', court: 'Hofplatten', snub: 'Windräder', penrose: 'Penrose-Rauten' };
 const DENSITY = { calm: 'wenige', standard: 'einige', tricky: 'viele' };
 
 export default {
-  'page.description': 'Ein gemütliches Logikrätsel, bei dem du niemanden wecken darfst. Klassisches Minenräumen auf Quadraten, Sechsecken und Dreiecken, dazu Farb- und Reihenhinweise.',
+  'page.description': 'Ein gemütliches Logikrätsel, bei dem du niemanden wecken darfst. Klassisches Minenräumen auf Quadraten, Sechsecken, Dreiecken und acht weiteren Feldformen, dazu Farb- und Reihenhinweise.',
   tagline: 'Ein leises kleines Rätsel: bloß niemanden wecken.',
   stars: (n, of) => `${n} von ${of} Sternen`,
   back: 'Zurück',
@@ -73,12 +73,26 @@ export default {
   'chapter.parquet.blurb': 'Große Achtecke, kleine Quadrate dazwischen.',
   'chapter.cobbles': 'Das Pflaster',
   'chapter.cobbles.blurb': 'Fünfecke, verlegt wie ein altes Pflaster.',
+  'chapter.blocks': 'Die Würfel',
+  'chapter.blocks.blurb': 'Eine einzige Raute, die sich zu Würfeln stapelt.',
+  'chapter.blossoms': 'Die Blüten',
+  'chapter.blossoms.blurb': 'Sechs Blütenblätter um jede Blume.',
+  'chapter.stars': 'Die Sterne',
+  'chapter.stars.blurb': 'Große Sechsecke, kleine Dreiecke, zu Sternen gelegt.',
+  'chapter.courtyard': 'Der Innenhof',
+  'chapter.courtyard.blurb': 'Sechsecke, Quadrate und Dreiecke auf einmal.',
+  'chapter.mosaic': 'Das Mosaik',
+  'chapter.mosaic.blurb': 'Gedrehte Quadrate, jedes von Dreiecken umringt.',
+  'chapter.endless': 'Nie zweimal',
+  'chapter.endless.blurb': 'Ein Boden, dessen Muster sich nie wiederholt.',
   'chapter.owls': 'Eulenwacht',
   'chapter.owls.blurb': 'Eulen sehen zwei Schritte weit.',
   'chapter.twins': 'Zwillingsnester',
   'chapter.twins.blurb': 'In manchen Nestern schlafen zwei oder keiner.',
   'chapter.wild': 'Der wilde Garten',
   'chapter.wild.blurb': 'Alles Gelernte, bunt gemischt.',
+  'chapter.beyond': 'Hinter der Hecke',
+  'chapter.beyond.blurb': 'Die neuen Felder und alle Regeln auf einmal.',
 
   'free.title': 'Freies Spiel',
   'free.classics': 'Die Klassiker',
@@ -91,6 +105,12 @@ export default {
   'opt.grid.tri': 'Dreiecke',
   'opt.grid.oct': 'Achtecke',
   'opt.grid.cairo': 'Fünfecke',
+  'opt.grid.rhomb': 'Würfel',
+  'opt.grid.floret': 'Blüten',
+  'opt.grid.kagome': 'Sterne',
+  'opt.grid.court': 'Innenhof',
+  'opt.grid.snub': 'Windräder',
+  'opt.grid.penrose': 'Penrose',
   'opt.size': 'Größe',
   'opt.size.s': 'Klein',
   'opt.size.m': 'Mittel',
@@ -207,6 +227,24 @@ export default {
   'rule.cairo': 'Das Pflaster',
   'rule.cairo.body': (touch) => `<p>Jeder Stein ist ein Fünfeck. Ein Stein zählt jedes Feld, mit dem er eine <b>Ecke</b> teilt: in der Mitte des Gartens <b>sieben</b> insgesamt.</p>
       <p>${touch ? 'Drück lange auf eine Zahl' : 'Zeig mit der Maus auf eine Zahl'}, dann siehst du genau, welche Steine sie zählt.</p>`,
+  'rule.rhomb': 'Die Würfel',
+  'rule.rhomb.body': (touch) => `<p>Jedes Feld ist dieselbe Raute, und zusammen sehen sie aus wie gestapelte Würfel. Eine Raute zählt jedes Feld, mit dem sie eine <b>Ecke</b> teilt: in der Mitte des Gartens <b>zehn</b> insgesamt.</p>
+      <p>${touch ? 'Drück lange auf eine Zahl' : 'Zeig mit der Maus auf eine Zahl'}, dann siehst du genau, welche Felder sie zählt.</p>`,
+  'rule.floret': 'Die Blüten',
+  'rule.floret.body': (touch) => `<p>In der Mitte jeder Blume treffen sich sechs Fünfecke. Ein Blütenblatt zählt jedes Feld, mit dem es eine <b>Ecke</b> teilt: in der Mitte des Gartens <b>acht</b> insgesamt.</p>
+      <p>${touch ? 'Drück lange auf eine Zahl' : 'Zeig mit der Maus auf eine Zahl'}, dann siehst du genau, welche Felder sie zählt.</p>`,
+  'rule.kagome': 'Die Sterne',
+  'rule.kagome.body': (touch) => `<p>Sechsecke berühren sich nur an den Ecken, dazwischen liegen Dreiecke. Ein Sechseck berührt <b>zwölf</b> Felder, ein Dreieck nur <b>sechs</b>.</p>
+      <p>${touch ? 'Drück lange auf eine Zahl' : 'Zeig mit der Maus auf eine Zahl'}, dann siehst du genau, welche Felder sie zählt.</p>`,
+  'rule.court': 'Der Innenhof',
+  'rule.court.body': (touch) => `<p>Jedes Sechseck ist von Quadraten umringt, an jeder Ecke liegt ein Dreieck. Ein Sechseck berührt <b>zwölf</b> Felder, ein Quadrat <b>acht</b> und ein Dreieck <b>sechs</b>.</p>
+      <p>${touch ? 'Drück lange auf eine Zahl' : 'Zeig mit der Maus auf eine Zahl'}, dann siehst du genau, welche Felder sie zählt.</p>`,
+  'rule.snub': 'Das Mosaik',
+  'rule.snub.body': (touch) => `<p>Quadrate, mal so, mal so gedreht, jedes von Dreiecken umringt. Ein Quadrat berührt <b>zwölf</b> Felder, ein Dreieck <b>neun</b>.</p>
+      <p>${touch ? 'Drück lange auf eine Zahl' : 'Zeig mit der Maus auf eine Zahl'}, dann siehst du genau, welche Felder sie zählt.</p>`,
+  'rule.penrose': 'Nie zweimal',
+  'rule.penrose.body': (touch) => `<p>Dicke und schmale Rauten in einem Muster, das sich nie wiederholt. Ein Feld berührt <b>sieben</b> bis <b>elf</b> andere, also schau genau hin.</p>
+      <p>${touch ? 'Drück lange auf eine Zahl' : 'Zeig mit der Maus auf eine Zahl'}, dann siehst du genau, welche Felder sie zählt.</p>`,
   'rule.counts': 'Blumenbeete',
   'rule.counts.body': () => `<p>Der Garten ist in farbige Beete aufgeteilt. Die Farbfelder über dem Spielfeld zeigen, wie viele Siebenschläfer jede Farbe <b>noch versteckt</b>.</p>
       <p>Steht eine Farbe auf 0, ist der Rest dieser Farbe sicher. Hat sie noch genauso viele Felder wie Siebenschläfer, schläft unter jedem davon einer.</p>`,

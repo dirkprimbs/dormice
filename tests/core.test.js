@@ -25,9 +25,49 @@ test('neighbour counts per grid', () => {
   assert.equal(buildBoard({ grid: 'hex', w: 7, shape: 'hexagon' }, makeRng(1)).cells.length, 37);
 });
 
+// Added in 1.2: how many tiles a tile touches in the middle of a board, by its number of corners.
+const NEW_GRIDS = { rhomb: { 4: [10] }, floret: { 5: [8] }, kagome: { 6: [12], 3: [6] }, court: { 6: [12], 4: [8], 3: [6] }, snub: { 4: [12], 3: [9] }, penrose: { 4: [7, 8, 9, 10, 11] } };
+test('new grids: neighbour counts, no overlaps, about w × h tiles', () => {
+  for (const [grid, want] of Object.entries(NEW_GRIDS))
+    for (const [w, h] of [[10, 10], [8, 13], [16, 9]]) {
+      const b = buildBoard({ grid, w, h }, makeRng(grid + w));
+      assert.ok(Math.abs(b.cells.length - w * h) / (w * h) < 0.2, `${grid} ${w}x${h}: ${b.cells.length} tiles`);
+      const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2, seen = new Set();
+      for (const c of b.cells) {
+        if (Math.hypot(c.x - cx, c.y - cy) > 2.5) continue;
+        seen.add(c.pts.length);
+        assert.ok(want[c.pts.length]?.includes(c.nb.length), `${grid}: a ${c.pts.length}-gon touching ${c.nb.length}`);
+      }
+      assert.deepEqual([...seen].sort(), Object.keys(want).map(Number).sort(), grid);
+      // Tiles that overlap or leave gaps would break the shared-corner rule; the areas must add up.
+      const area = (pts) => Math.abs(pts.reduce((s, [x, y], i) => { const [u, v] = pts[(i + 1) % pts.length]; return s + x * v - u * y; }, 0)) / 2;
+      const inner = b.cells.filter((c) => Math.hypot(c.x - cx, c.y - cy) < 2);
+      for (const c of inner) {
+        // Every corner of an inner tile is ringed all round by its neighbours: their angles there add up to a full turn.
+        for (const [px, py] of c.pts) {
+          let turn = 0;
+          for (const t of [c, ...c.nb.map((i) => b.cells[i])]) {
+            const k = t.pts.findIndex(([x, y]) => Math.abs(x - px) < 1e-3 && Math.abs(y - py) < 1e-3);
+            if (k < 0) continue;
+            const n = t.pts.length, a = t.pts[(k + n - 1) % n], d = t.pts[(k + 1) % n];
+            const ux = a[0] - px, uy = a[1] - py, vx = d[0] - px, vy = d[1] - py;
+            turn += Math.abs(Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy));
+          }
+          assert.ok(Math.abs(turn - 2 * Math.PI) < 1e-6, `${grid}: corner of tile ${c.id} turns ${turn}`);
+        }
+        assert.ok(area(c.pts) > 0.3, `${grid}: tile ${c.id} is too small`);
+      }
+    }
+});
+
+test('a Penrose board differs from seed to seed', () => {
+  const a = buildBoard({ grid: 'penrose', w: 8, h: 8 }, makeRng('a')), b = buildBoard({ grid: 'penrose', w: 8, h: 8 }, makeRng('b'));
+  assert.notDeepEqual(a.cells.map((c) => c.nb.length), b.cells.map((c) => c.nb.length));
+});
+
 test('shaped boards stay in one piece', () => {
   for (const shape of ['round', 'ring', 'diamond', 'ponds'])
-    for (const grid of ['square', 'hex', 'tri', 'oct', 'cairo']) {
+    for (const grid of FREE_OPTS.grid) {
       const b = buildBoard({ grid, w: 14, h: 12, shape }, makeRng(shape + grid));
       const seen = new Set([0]), stack = [0];
       while (stack.length) for (const x of b.cells[stack.pop()].nb) if (!seen.has(x)) { seen.add(x); stack.push(x); }
@@ -174,6 +214,22 @@ test('days before the new daily gardens keep the garden they had', () => {
     if (spec.grid === 'oct' || spec.grid === 'cairo') { const p = generate(spec, seed); assert.ok(simulate(p, p.start, 3).solved, seed); }
   }
   assert.ok(grids.has('oct') && grids.has('cairo'), 'new gardens turn up after the switch');
+});
+
+test('days before the 1.2 daily gardens keep the garden they had in 1.1', () => {
+  const was = { '2026-12-14': 'square 12x11', '2026-12-15': 'hex 12x11 split' };
+  for (const [day, garden] of Object.entries(was)) {
+    const s = dailyPuzzle(day).spec;
+    assert.equal(`${s.grid} ${s.w}x${s.h} ${s.rules?.color || ''}`.trim(), garden, day);
+  }
+  const grids = new Set();
+  for (let d = 1; d <= 90; d++) {
+    const day = new Date(2027, 0, d);
+    const { spec, seed } = dailyPuzzle(`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`);
+    grids.add(spec.grid);
+    if (NEW_GRIDS[spec.grid]) { const p = generate(spec, seed); assert.ok(simulate(p, p.start, 3).solved, seed); }
+  }
+  for (const g of Object.keys(NEW_GRIDS)) assert.ok(grids.has(g), `${g} turns up in the daily draw`);
 });
 
 test('row clues are needed on every journey level that has them', () => {

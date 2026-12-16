@@ -11,9 +11,187 @@ const CAIRO_BAR = 0.55; // bar length as a share of a square; about 0.55 makes e
 
 const vkey = (x, y) => Math.round(x * 1000) + ',' + Math.round(y * 1000);
 
-function rawCells(grid, w, h, shape) {
+// Grids added in 1.2. They are not built row by row: each one fills a rectangle of about
+// w x h tiles (PITCH is the side of a square holding one tile on average, in board units)
+// and keeps the tiles whose centre lies inside it. None of them has rows, so no row clues;
+// on those whose tiles touch twelve, owls would see far too much, so no owls either.
+const R3 = Math.sqrt(3);
+const RHOMB = 1.2, KAGOME = 1.3, COURT = 1.1, SNUB = 1.3, FLORET = 1.15, PENROSE = 1.25; // edge lengths
+const PHI = (1 + Math.sqrt(5)) / 2;
+export const PITCH = {
+  rhomb: Math.sqrt(RHOMB * RHOMB * S),
+  kagome: Math.sqrt((2 * R3 * KAGOME * KAGOME) / 3),
+  court: Math.sqrt((COURT * COURT * (R3 + 1) ** 2 * S) / 6),
+  snub: Math.sqrt((SNUB * SNUB * (2 + R3)) / 6),
+  floret: Math.sqrt((7 * FLORET * FLORET * S) / 6),
+  penrose: Math.sqrt((PENROSE * PENROSE * (PHI * Math.sin((2 * Math.PI) / 5) + Math.sin(Math.PI / 5))) / (PHI + 1)),
+};
+// Tiles poke out past that rectangle; a board is at most this much wider and taller than it.
+export const OVERHANG = 2;
+export const NO_LINES = new Set(['cairo', 'rhomb', 'kagome', 'court', 'snub', 'floret', 'penrose']);
+export const NO_OWLS = new Set(['tri', 'kagome', 'court', 'snub']);
+
+const centre = (pts) => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
+const round6 = (v) => Math.round(v * 1e6) / 1e6;
+function regular([cx, cy], n, r, a0) {
+  const pts = [];
+  for (let k = 0; k < n; k++) pts.push([cx + r * Math.cos(a0 + (2 * Math.PI * k) / n), cy + r * Math.sin(a0 + (2 * Math.PI * k) / n)]);
+  return pts;
+}
+// The regular n-gon that has p-q as one side and lies on the far side of it from `inner`.
+function onEdge(p, q, n, inner) {
+  const a = Math.hypot(q[0] - p[0], q[1] - p[1]), m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  let nx = (p[1] - q[1]) / a, ny = (q[0] - p[0]) / a;
+  if ((m[0] - inner[0]) * nx + (m[1] - inner[1]) * ny < 0) { nx = -nx; ny = -ny; }
+  const ap = a / (2 * Math.tan(Math.PI / n)), c = [m[0] + nx * ap, m[1] + ny * ap];
+  return regular(c, n, a / (2 * Math.sin(Math.PI / n)), Math.atan2(p[1] - c[1], p[0] - c[0]));
+}
+// Repeat a patch of tiles over a lattice that covers W x H; tiles that come up twice are kept once.
+function tileLattice(v1, v2, patch, W, H) {
+  const out = new Map(), R = Math.ceil((W + H) / Math.min(Math.hypot(...v1), Math.hypot(...v2))) + 3;
+  for (let i = -R; i <= R; i++)
+    for (let j = -R; j <= R; j++) {
+      const o = [i * v1[0] + j * v2[0], i * v1[1] + j * v2[1]];
+      if (o[0] < -4 || o[0] > W + 4 || o[1] < -4 || o[1] > H + 4) continue;
+      for (const poly of patch(o)) {
+        const pts = poly.map(([x, y]) => [round6(x), round6(y)]), [x, y] = centre(pts);
+        out.set(vkey(x, y), pts);
+      }
+    }
+  return [...out.values()];
+}
+// The dual of a tiling: one tile for every corner where whole tiles meet all round, its corners
+// at the centres of those tiles. Turns the snub hexagonal tiling into florets.
+function dual(polys) {
+  const at = new Map();
+  for (const pts of polys) {
+    const c = centre(pts), n = pts.length;
+    pts.forEach((p, k) => {
+      const a = pts[(k + n - 1) % n], b = pts[(k + 1) % n];
+      const ux = a[0] - p[0], uy = a[1] - p[1], vx = b[0] - p[0], vy = b[1] - p[1];
+      const kk = vkey(...p);
+      if (!at.has(kk)) at.set(kk, { p, faces: [], turn: 0 });
+      const e = at.get(kk);
+      e.faces.push(c);
+      e.turn += Math.abs(Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy));
+    });
+  }
+  const out = [];
+  for (const { p, faces, turn } of at.values()) {
+    if (Math.abs(turn - 2 * Math.PI) > 1e-6) continue;
+    faces.sort((u, v) => Math.atan2(u[1] - p[1], u[0] - p[0]) - Math.atan2(v[1] - p[1], v[0] - p[0]));
+    out.push(faces.map(([x, y]) => [round6(x), round6(y)]));
+  }
+  return out;
+}
+
+const PATTERNS = {
+  // Rhombille: every hexagon cut into three diamonds, which read as stacked cubes.
+  rhomb(W, H) {
+    const a = RHOMB;
+    return tileLattice([R3 * a, 0], [(R3 * a) / 2, 1.5 * a], (o) => {
+      const h = regular(o, 6, a, -Math.PI / 2);
+      return [[o, h[0], h[1], h[2]], [o, h[2], h[3], h[4]], [o, h[4], h[5], h[0]]];
+    }, W, H);
+  },
+  // Trihexagonal (kagome): hexagons meeting at their corners, triangles in the gaps.
+  kagome(W, H) {
+    const a = KAGOME;
+    return tileLattice([2 * a, 0], [a, R3 * a], (o) => {
+      const h = regular(o, 6, a, 0), out = [h];
+      for (let k = 0; k < 6; k++) {
+        const t = (Math.PI / 3) * (k + 2);
+        out.push(onEdge(h[k], [h[k][0] + a * Math.cos(t), h[k][1] + a * Math.sin(t)], 3, o));
+      }
+      return out;
+    }, W, H);
+  },
+  // Rhombitrihexagonal: a square on every side of a hexagon, a triangle at every corner.
+  court(W, H) {
+    const a = COURT, d = a * (R3 + 1);
+    return tileLattice([d * S, d / 2], [0, d], (o) => {
+      const h = regular(o, 6, a, 0), out = [h];
+      const sq = h.map((p, k) => onEdge(p, h[(k + 1) % 6], 4, o));
+      out.push(...sq);
+      // The triangle at hex corner c: c and the outer corner next to c on each of its two squares.
+      const outer = (q, c) => q.find((p) => Math.abs(Math.hypot(p[0] - c[0], p[1] - c[1]) - a) < 1e-6 && Math.hypot(p[0] - o[0], p[1] - o[1]) > a + 1e-6);
+      for (let k = 0; k < 6; k++) {
+        const c = h[(k + 1) % 6];
+        out.push([c, outer(sq[k], c), outer(sq[(k + 1) % 6], c)]);
+      }
+      return out;
+    }, W, H);
+  },
+  // Snub square: squares turned one way and the other, every side met by a triangle.
+  snub(W, H) {
+    const a = SNUB, s = a * Math.sqrt(2 + R3), r = a / Math.SQRT2;
+    return tileLattice([s, 0], [0, s], (o) => {
+      const c2 = [o[0] + s / 2, o[1] + s / 2];
+      const q1 = regular(o, 4, r, Math.PI / 3), q2 = regular(c2, 4, r, Math.PI / 6), out = [q1, q2];
+      for (const [q, c] of [[q1, o], [q2, c2]]) for (let k = 0; k < 4; k++) out.push(onEdge(q[k], q[(k + 1) % 4], 3, c));
+      return out;
+    }, W, H);
+  },
+  // Floret pentagonal: six pentagons round a point, like the petals of a flower. Built as the
+  // dual of the snub hexagonal tiling: triangles on a lattice, with one point in seven the
+  // centre of a hexagon instead.
+  floret(W, H) {
+    const a = FLORET, P = (i, j) => [round6(i * a + (j * a) / 2), round6((j * R3 * a) / 2)];
+    const hub = (i, j) => (((i - 2 * j) % 7) + 7) % 7 === 0;
+    const N = Math.ceil((W + H) / a) + 8, polys = [];
+    for (let j = -N; j <= N; j++)
+      for (let i = -N; i <= N; i++) {
+        const [x, y] = P(i, j);
+        if (x < -6 || x > W + 6 || y < -6 || y > H + 6) continue;
+        if (hub(i, j)) polys.push([P(i + 1, j), P(i, j + 1), P(i - 1, j + 1), P(i - 1, j), P(i, j - 1), P(i + 1, j - 1)]);
+        for (const t of [[[i, j], [i + 1, j], [i, j + 1]], [[i + 1, j], [i + 1, j + 1], [i, j + 1]]])
+          if (!t.some(([u, v]) => hub(u, v))) polys.push(t.map(([u, v]) => P(u, v)));
+      }
+    return dual(polys);
+  },
+  // Penrose rhombs, from de Bruijn's pentagrid: five sets of parallel lines, one rhomb where
+  // two lines cross. The pattern never repeats; the offsets come from the board's seed.
+  penrose(W, H, rng) {
+    const a = PENROSE, e = [0, 1, 2, 3, 4].map((j) => [Math.cos((2 * Math.PI * j) / 5), Math.sin((2 * Math.PI * j) / 5)]);
+    const g = e.map(() => rng.next() - 0.5), mean = g.reduce((s, v) => s + v, 0) / 5;
+    for (let j = 0; j < 5; j++) g[j] -= mean; // offsets that add up to 0 give a true Penrose tiling
+    // A rhomb sits at about 5/2 times the crossing point it comes from. Shift by up to 20 units
+    // in each direction, so every board shows a different part of the plane.
+    const tx = W / 2 + (rng.next() - 0.5) * 40, ty = H / 2 + (rng.next() - 0.5) * 40;
+    const M = Math.ceil((Math.hypot(W, H) / 2 + 30) / (2.5 * a)) + 3;
+    const at = (K) => {
+      let x = 0, y = 0;
+      for (let j = 0; j < 5; j++) { x += K[j] * e[j][0]; y += K[j] * e[j][1]; }
+      return [round6(x * a + tx), round6(y * a + ty)];
+    };
+    const out = [];
+    for (let r = 0; r < 5; r++)
+      for (let s = r + 1; s < 5; s++) {
+        const det = e[r][0] * e[s][1] - e[r][1] * e[s][0];
+        for (let kr = -M; kr <= M; kr++)
+          for (let ks = -M; ks <= M; ks++) {
+            const b1 = kr - g[r], b2 = ks - g[s];
+            const z = [(b1 * e[s][1] - b2 * e[r][1]) / det, (e[r][0] * b2 - e[s][0] * b1) / det];
+            const zx = 2.5 * z[0] * a + tx, zy = 2.5 * z[1] * a + ty;
+            if (zx < -3 || zx > W + 3 || zy < -3 || zy > H + 3) continue;
+            const K = e.map(([ex, ey], j) => Math.ceil(z[0] * ex + z[1] * ey + g[j]));
+            const corner = (dr, ds) => { const k = K.slice(); k[r] = kr + dr; k[s] = ks + ds; return at(k); };
+            out.push([corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)]);
+          }
+      }
+    return out;
+  },
+};
+
+function rawCells(grid, w, h, shape, rng) {
   const raw = [];
-  if (grid === 'hex') {
+  if (PATTERNS[grid]) {
+    const W = w * PITCH[grid], H = h * PITCH[grid];
+    for (const pts of PATTERNS[grid](W, H, rng)) {
+      const [x, y] = centre(pts);
+      if (x >= 0 && x <= W && y >= 0 && y <= H) raw.push({ pts, L: [], O: [] });
+    }
+  } else if (grid === 'hex') {
     const a = 1 / Math.sqrt(3);
     const push = (q, r) => {
       const x = q + r / 2, y = r * S, pts = [];
@@ -140,7 +318,7 @@ function link(cells) {
 }
 
 export function buildBoard({ grid = 'square', w = 9, h = 9, shape = 'rect' }, rng) {
-  let raw = applyShape(rawCells(grid, w, h, shape), shape, rng);
+  let raw = applyShape(rawCells(grid, w, h, shape, rng), shape, rng);
   // Keep only the largest connected piece so no island is cut off.
   let nb = link(raw);
   const comp = new Int32Array(raw.length).fill(-1);
@@ -164,7 +342,7 @@ export function buildBoard({ grid = 'square', w = 9, h = 9, shape = 'rect' }, rn
   const cells = raw.map((c, id) => ({ id, x: c.x, y: c.y, pts: c.pts, nb: nb[id], L: c.L, O: c.O }));
 
   const lines = [];
-  STEPS[grid].forEach((step, d) => {
+  (STEPS[grid] || []).forEach((step, d) => {
     const groups = new Map();
     for (const c of cells) {
       if (c.L[d] == null) continue; // a tile outside every row, like the small squares between octagons

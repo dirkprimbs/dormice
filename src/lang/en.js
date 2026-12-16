@@ -1,12 +1,12 @@
 // English. Every other language file has exactly the same keys (tests/i18n.test.js checks).
 // A value is either text or a function that builds the text from the values it is given.
 const SIZE = { s: 'Small', m: 'Medium', l: 'Large' };
-const GRID = { square: 'squares', hex: 'hexagons', tri: 'triangles', oct: 'octagons', cairo: 'pentagons' };
+const GRID = { square: 'squares', hex: 'hexagons', tri: 'triangles', oct: 'octagons', cairo: 'pentagons', rhomb: 'blocks', floret: 'petals', kagome: 'stars', court: 'courtyard tiles', snub: 'pinwheels', penrose: 'Penrose rhombs' };
 const DENSITY = { calm: 'few', standard: 'some', tricky: 'many' };
 const plural = (n, one, many) => (n === 1 ? one : many);
 
 export default {
-  'page.description': 'A cozy logic puzzle about not waking anyone. Classic sweeping on squares, hexagons and triangles, with colour and line clues.',
+  'page.description': 'A cozy logic puzzle about not waking anyone. Classic sweeping on squares, hexagons, triangles and eight more tile shapes, with colour and line clues.',
   tagline: 'A quiet little puzzle about not waking anyone.',
   stars: (n, of) => `${n} of ${of} stars`,
   back: 'Back',
@@ -77,12 +77,26 @@ export default {
   'chapter.parquet.blurb': 'Big octagons, small squares between them.',
   'chapter.cobbles': 'The Cobbles',
   'chapter.cobbles.blurb': 'Pentagons laid like an old pavement.',
+  'chapter.blocks': 'The Blocks',
+  'chapter.blocks.blurb': 'One diamond shape that stacks into cubes.',
+  'chapter.blossoms': 'The Blossoms',
+  'chapter.blossoms.blurb': 'Six petals round every flower.',
+  'chapter.stars': 'The Stars',
+  'chapter.stars.blurb': 'Big hexagons, small triangles, set like stars.',
+  'chapter.courtyard': 'The Courtyard',
+  'chapter.courtyard.blurb': 'Hexagons, squares and triangles at once.',
+  'chapter.mosaic': 'The Mosaic',
+  'chapter.mosaic.blurb': 'Turned squares, each ringed by triangles.',
+  'chapter.endless': 'Never Twice',
+  'chapter.endless.blurb': 'A floor whose pattern never repeats.',
   'chapter.owls': 'Owl Watch',
   'chapter.owls.blurb': 'Ringed clues see two steps away.',
   'chapter.twins': 'Twin Nests',
   'chapter.twins.blurb': 'Some tiles hold two sleepers or none.',
   'chapter.wild': 'The Wild Garden',
   'chapter.wild.blurb': 'Everything you have learned, mixed.',
+  'chapter.beyond': 'Beyond the Hedge',
+  'chapter.beyond.blurb': 'The new tiles and every rule, all at once.',
 
   // free play
   'free.title': 'Free play',
@@ -96,6 +110,12 @@ export default {
   'opt.grid.tri': 'Triangles',
   'opt.grid.oct': 'Octagons',
   'opt.grid.cairo': 'Pentagons',
+  'opt.grid.rhomb': 'Blocks',
+  'opt.grid.floret': 'Petals',
+  'opt.grid.kagome': 'Stars',
+  'opt.grid.court': 'Courtyard',
+  'opt.grid.snub': 'Pinwheels',
+  'opt.grid.penrose': 'Penrose',
   'opt.size': 'Size',
   'opt.size.s': 'Small',
   'opt.size.m': 'Medium',
@@ -219,6 +239,24 @@ export default {
   'rule.cairo': 'The cobbles',
   'rule.cairo.body': (touch) => `<p>Every stone is a pentagon. A stone counts every tile it shares a <b>corner</b> with: <b>seven</b> in all, in the middle of the garden.</p>
       <p>${touch ? 'Press and hold' : 'Hover over'} a number to see exactly which stones it is counting.</p>`,
+  'rule.rhomb': 'The blocks',
+  'rule.rhomb.body': (touch) => `<p>Every tile is the same diamond, and together they look like stacked cubes. A diamond counts every tile it shares a <b>corner</b> with: <b>ten</b> in all, in the middle of the garden.</p>
+      <p>${touch ? 'Press and hold' : 'Hover over'} a number to see exactly which tiles it is counting.</p>`,
+  'rule.floret': 'The blossoms',
+  'rule.floret.body': (touch) => `<p>Six pentagons meet in the middle of every flower. A petal counts every tile it shares a <b>corner</b> with: <b>eight</b> in all, in the middle of the garden.</p>
+      <p>${touch ? 'Press and hold' : 'Hover over'} a number to see exactly which tiles it is counting.</p>`,
+  'rule.kagome': 'The stars',
+  'rule.kagome.body': (touch) => `<p>Hexagons meet only at their corners, with triangles in between. A hexagon touches <b>twelve</b> tiles, a triangle only <b>six</b>.</p>
+      <p>${touch ? 'Press and hold' : 'Hover over'} a number to see exactly which tiles it is counting.</p>`,
+  'rule.court': 'The courtyard',
+  'rule.court.body': (touch) => `<p>Every hexagon is ringed by squares, with a triangle at each corner. A hexagon touches <b>twelve</b> tiles, a square <b>eight</b> and a triangle <b>six</b>.</p>
+      <p>${touch ? 'Press and hold' : 'Hover over'} a number to see exactly which tiles it is counting.</p>`,
+  'rule.snub': 'The mosaic',
+  'rule.snub.body': (touch) => `<p>Squares turned this way and that, each one ringed by triangles. A square touches <b>twelve</b> tiles, a triangle <b>nine</b>.</p>
+      <p>${touch ? 'Press and hold' : 'Hover over'} a number to see exactly which tiles it is counting.</p>`,
+  'rule.penrose': 'Never twice',
+  'rule.penrose.body': (touch) => `<p>Fat and thin diamonds in a pattern that never repeats. A tile touches anything from <b>seven</b> to <b>eleven</b> others, so look closely.</p>
+      <p>${touch ? 'Press and hold' : 'Hover over'} a number to see exactly which tiles it is counting.</p>`,
   'rule.counts': 'Flowerbeds',
   'rule.counts.body': () => `<p>The garden is planted in coloured beds. The chips above the board show how many sleepers each colour <b>still hides</b>.</p>
       <p>When a colour reaches 0, everything left in it is safe. When it has as many tiles left as sleepers, every one of them is taken.</p>`,

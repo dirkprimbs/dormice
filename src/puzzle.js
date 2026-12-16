@@ -2,7 +2,7 @@
 // tile is turned (shape, colours, which line clues exist) is decided here
 // from the seed; where the sleepers lie is decided later by the generator.
 import { makeRng } from './rng.js';
-import { buildBoard } from './topology.js';
+import { buildBoard, NO_OWLS } from './topology.js';
 
 // Grow `k` contiguous blobs over the board; returns blob index per cell.
 function growBlobs(board, k, rng) {
@@ -65,7 +65,7 @@ export function layoutPuzzle(spec, seed) {
   const pool = central.slice(0, Math.max(1, Math.ceil(central.length * 0.25)));
   p.start = (pool.length ? rng.pick(pool) : board.cells[0]).id;
 
-  if (rules.owls && board.grid !== 'tri') {
+  if (rules.owls && !NO_OWLS.has(board.grid)) {
     for (let c = 0; c < n; c++) if (c !== p.start && rng.next() < rules.owls) p.owl[c] = 1;
   }
 

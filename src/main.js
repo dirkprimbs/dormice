@@ -6,6 +6,7 @@ import { Game, getHint, COVERED, OPEN, LEAF } from './game.js';
 import { BoardView, MOUSE_ICON, MOUSE_AWAKE, MOUSE_WIN, LEAF_ICON } from './boardview.js';
 import { CHAPTERS, LEVELS, isUnlocked, dailyPuzzle, dateKey, freeSpec, FREE_DEFAULT, FREE_OPTS, resolveFree, fitSpec, rulesOf } from './levels.js';
 import { RULES } from './text.js';
+import { NO_LINES, NO_OWLS } from './topology.js';
 import { play, setSound } from './audio.js';
 import { t, setLang, lang, LANGS, LANG_NAMES } from './i18n.js';
 
@@ -247,8 +248,8 @@ const cfgKey = (c) => [c.grid, c.shape, c.size, c.density, c.color, +c.lines, +c
 function freeScreen() {
   const cfg = (S().free = { ...FREE_DEFAULT, ...S().free });
   if (cfg.grid !== 'hex' && cfg.shape === 'hexagon') cfg.shape = 'rect';
-  if (cfg.grid === 'tri') cfg.owls = false;
-  if (cfg.grid === 'cairo') cfg.lines = false;
+  if (NO_OWLS.has(cfg.grid)) cfg.owls = false;
+  if (NO_LINES.has(cfg.grid)) cfg.lines = false;
   const seg = (k) => `<fieldset><legend>${t(`opt.${k}`)}</legend><div class="chips">${FREE_OPTS[k]
     .filter((v) => v !== 'hexagon' || cfg.grid === 'hex')
     .map((v) => `<button data-k="${k}" data-v="${v}" class="chip ${cfg[k] === v ? 'on' : ''}">${opt(k, v)}</button>`).join('')}
@@ -262,7 +263,7 @@ function freeScreen() {
       <fieldset><legend>${t('free.classics')}</legend><div class="chips">${CLASSIC.map(([l, s, d, sub]) =>
         `<button data-classic="${s},${d}" class="chip tall ${isClassic && cfg.size === s && cfg.density === d ? 'on' : ''}">${t(`classic.${l}`)}<small>${sub}</small></button>`).join('')}</div></fieldset>
       ${seg('grid')}${seg('size')}${seg('density')}${seg('shape')}${seg('color')}
-      <fieldset><legend>${t('free.extra')}</legend><div class="chips">${tog('lines', t('free.lines'), cfg.grid === 'cairo')}${tog('owls', t('free.owls'), cfg.grid === 'tri')}</div></fieldset>
+      <fieldset><legend>${t('free.extra')}</legend><div class="chips">${tog('lines', t('free.lines'), NO_LINES.has(cfg.grid))}${tog('owls', t('free.owls'), NO_OWLS.has(cfg.grid))}</div></fieldset>
       <fieldset><legend>${t('free.comfort')}</legend><div class="chips">
         ${tog('noGuess', t('free.noGuess'))}
         <button data-k="lives" data-v="3" class="chip ${cfg.lives === 3 ? 'on' : ''}">${t('free.threeHearts')}</button>
@@ -301,7 +302,8 @@ const dayText = (key) => (key ? new Date(key + 'T12:00').toLocaleDateString(lang
 
 function recordsScreen() {
   const d = S(), j = journeyStats();
-  const order = { square: 0, hex: 1, tri: 2, oct: 3, cairo: 4, s: 0, m: 1, l: 2 };
+  const order = { s: 0, m: 1, l: 2 };
+  FREE_OPTS.grid.forEach((g, i) => (order[g] = i));
   const keys = [...new Set([...Object.keys(d.scores), ...Object.keys(d.best)])].sort((a, b) => {
     const x = cfgOfKey(a), y = cfgOfKey(b);
     return order[x.grid] - order[y.grid] || order[x.size] - order[y.size] || a.localeCompare(b);
@@ -356,8 +358,8 @@ function dailyCtx(key = dateKey(), back = '#/') {
 }
 function startFree() {
   const cfg = resolveFree(S().free);
-  if (cfg.grid === 'tri') cfg.owls = false; // a random grid can land on one that has no such clue
-  if (cfg.grid === 'cairo') cfg.lines = false;
+  if (NO_OWLS.has(cfg.grid)) cfg.owls = false; // a random grid can land on one that has no such clue
+  if (NO_LINES.has(cfg.grid)) cfg.lines = false;
   const portrait = innerHeight > innerWidth * 1.15;
   launch({ kind: 'free', cfg, spec: freeSpec(cfg, portrait), seed: 'free:' + Math.random().toString(36).slice(2), title: () => freeTitle(cfg)[0], sub: () => freeTitle(cfg)[1], lives: cfg.lives, back: '#/free' });
 }
