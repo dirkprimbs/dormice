@@ -11,6 +11,7 @@ const [pw = 'playwright-core', chrome = '/usr/bin/google-chrome'] = process.argv
 const { chromium } = require(pw);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BASE = 'http://127.0.0.1:8377/';
+const OUT = process.env.OUT; // write to OUT/<locale>/ instead, to look before replacing the store pictures
 const LOCALES = { en: 'en-US', de: 'de-DE', fr: 'fr-FR' };
 
 // A player who has been at it for a few days, so the screens don't look empty.
@@ -23,10 +24,14 @@ const progress = (lang, theme = 'light') => ({
     ['beds-1', 3, 38], ['beds-2', 1, 95], ['beds-3', 2, 140], ['beds-4', 3, 170],
     ['rows-1', 3, 60], ['rows-3', 2, 150], ['rows-4', 3, 200], ['twotone-1', 3, 50], ['twotone-2', 3, 90], ['twotone-4', 2, 210],
     ['trellis-1', 3, 55], ['trellis-2', 3, 110], ['trellis-4', 3, 230], ['owls-1', 3, 70],
+    ['parquet-1', 3, 30], ['parquet-2', 3, 72], ['cobbles-1', 3, 41], ['cobbles-2', 2, 96],
+    ['blocks-1', 3, 28], ['blocks-2', 3, 80], ['blossoms-1', 3, 35], ['blossoms-2', 2, 101],
+    ['stars-1', 3, 26], ['stars-2', 3, 77], ['courtyard-1', 3, 39], ['courtyard-2', 3, 92], ['courtyard-3', 2, 140],
+    ['mosaic-1', 3, 31], ['mosaic-2', 2, 88], ['endless-1', 3, 44], ['endless-2', 3, 97], ['endless-3', 2, 164],
   ].map(([id, stars, best]) => [id, { stars, best }])),
   best: {}, scores: {},
   daily: { [day(1)]: { time: 143, stars: 3 }, [day(2)]: { time: 188, stars: 2 }, [day(3)]: { time: 120, stars: 3 } },
-  seen: Object.fromEntries(['basics', 'hex', 'tri', 'counts', 'lines', 'split', 'owls', 'twins'].map((k) => [k, true])),
+  seen: Object.fromEntries(['basics', 'hex', 'tri', 'counts', 'lines', 'split', 'owls', 'twins', 'oct', 'cairo', 'rhomb', 'floret', 'kagome', 'court', 'snub', 'penrose'].map((k) => [k, true])),
   free: { grid: 'hex', shape: 'hexagon', size: 'm', density: 'standard', color: 'none', lines: false, owls: true, noGuess: true, lives: 3 },
 });
 
@@ -44,16 +49,17 @@ async function playHints(p, steps) {
 const SCENES = [
   ['1-classic.png', 'meadow-5', 'light', 6, false],
   ['2-honeycomb.png', 'honeycomb-3', 'light', 6, false],
-  ['3-flowerbeds-hint.png', 'beds-3', 'light', 4, true],
-  ['4-sun-and-shade-dark.png', 'twotone-3', 'dark', 5, false],
-  ['5-row-clues.png', 'rows-2', 'light', 4, false],
-  ['6-owls.png', 'owls-2', 'light', 5, false],
-  ['7-triangles.png', 'trellis-3', 'light', 3, false],
+  ['3-penrose.png', 'endless-3', 'light', 2, false],
+  ['4-flowerbeds-hint.png', 'beds-3', 'light', 4, true],
+  ['5-sun-and-shade-dark.png', 'twotone-3', 'dark', 5, false],
+  ['6-courtyard.png', 'courtyard-4', 'light', 0, false],
+  ['7-owls.png', 'owls-2', 'light', 5, false],
+  ['8-triangles.png', 'trellis-3', 'light', 3, false],
 ];
 
 const b = await chromium.launch({ executablePath: chrome });
 for (const [lang, locale] of Object.entries(LOCALES)) {
-  const dir = path.join(here, `../../fastlane/metadata/android/${locale}/images/phoneScreenshots`);
+  const dir = OUT ? path.join(OUT, locale) : path.join(here, `../../fastlane/metadata/android/${locale}/images/phoneScreenshots`);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   for (const [file, level, theme, steps, hint] of SCENES) {
