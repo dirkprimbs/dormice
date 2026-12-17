@@ -414,9 +414,10 @@ function gameScreen() {
   // free play keeps the size the player picked.
   const spec = ctx.kind === 'free' ? ctx.spec : fitSpec(ctx.spec, room($('#wrap')));
   // Puzzles with clues that are visible from the start are opened for you;
-  // plain ones wait for your first click and build themselves around it.
-  const preopen = ctx.kind !== 'free' || r.lines || r.color;
-  const p = preopen ? generate(spec, ctx.seed) : layoutPuzzle(spec, ctx.seed);
+  // plain ones wait for your first click and build themselves around it. A restarted free
+  // garden is the same garden again, opened where the player first dug.
+  const preopen = ctx.kind !== 'free' || r.lines || r.color || ctx.start != null;
+  const p = preopen ? generate(spec, ctx.seed, ctx.start) : layoutPuzzle(spec, ctx.seed);
   const game = new Game(p, { lives: ctx.lives });
   if (preopen) game.openStart();
   closeSession();
@@ -492,7 +493,7 @@ function act(c, kind, viaKey = false) {
   } else if (kind === 'chord') return;
   else if (dig) {
     if (st !== COVERED) return;
-    if (!g.p.mines) g.p = generate(ses.spec, ses.ctx.seed, c);
+    if (!g.p.mines) { g.p = generate(ses.spec, ses.ctx.seed, c); ses.ctx.start = c; }
     r = g.reveal(c);
     // Turn was a one-off: a tap that turned a tile hands the switch back to Leaf.
     if (!viaKey && kind === 'primary' && ses.mode === 'turn' && snapsBack() && r.changed.length) setMode('leaf');
@@ -621,7 +622,7 @@ function lose() {
     openDialog(`<div class="sheet result"><button class="big awake" data-act="poke" aria-label="${t('home.poke')}">${I.awake}</button><h2>${t('lose.title')}</h2>
       <p>${t('lose.text')}</p>
       <div class="row"><button class="btn ghost" data-act="look">${t('lose.look')}</button>
-      <button class="btn primary" autofocus data-act="${ctx.kind === 'free' ? 'new' : 'again'}">${t('lose.again')}</button></div></div>`, resultAct);
+      <button class="btn primary" autofocus data-act="again">${t('lose.again')}</button></div></div>`, resultAct);
   }, 1100);
 }
 
@@ -685,7 +686,7 @@ document.addEventListener('click', (e) => {
     case 'hint': return showHint(false);
     case 'hint-close': return hideHint();
     case 'fit': ses.view.scale = ses.view.fitScale; ses.view.apply(); ses.view.auto = ses.view.fitScale >= 24; return;
-    case 'again': return launch(ses.ctx.kind === 'free' ? { ...ses.ctx, seed: 'free:' + Math.random().toString(36).slice(2) } : ses.ctx);
+    case 'again': return launch(ses.ctx);
     case 'mode':
       S().settings.mode = t.dataset.v;
       store.save();
