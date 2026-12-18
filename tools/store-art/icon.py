@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Draws the Dormice app icon and writes every copy the builds use.
+
+    python3 tools/store-art/icon.py          (needs fontTools and inkscape)
+
+The icon is three tiles from a honeycomb board: a covered tile with a leaf on it
+over two opened tiles with clues. No character on purpose: Google Play read the
+old sleeping-mouse icon as aimed at children (2026-12-18).
+
+Writes icons/icon.svg and its PNGs (web), the Android adaptive foreground and
+legacy mipmaps, the desktop icons and the Play Store icon. The clue numbers are
+drawn as outlines from Ubuntu Sans ExtraBold, so no font is needed anywhere.
+"""
+import math, pathlib, subprocess, tempfile
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.pens.transformPen import TransformPen
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+FONT = '/usr/share/fonts/truetype/ubuntu/UbuntuSans[wdth,wght].ttf'
+
+# Colours from styles.css (light theme).
+BG, TILE, TILE_D = '#f3ecdf', '#8cb888', '#68996c'
+GROUND, LINE = '#fcf7ec', '#dfd2ba'
+LEAF, RIB = '#e27e36', '#9b4b18'
+N1, N2 = '#3b7cb8', '#3a8f5b'
+
+# The oak leaf from LEAF_ICON in src/boardview.js.
+BLADE = ('M0-32C6-32 9-25 7-20C14-23 22-17 18-10C16-7 13-6 12-5C21-5 24 4 17 10C14 12 10 12 9 13'
+         'C15 17 13 24 5 24C2 24 1 22 0 21C-1 22-2 24-5 24C-13 24-15 17-9 13C-10 12-14 12-17 10'
+         'C-24 4-21-5-12-5C-13-6-16-7-18-10C-22-17-14-23-7-20C-9-25-6-32 0-32Z')
+LEAF_RIB = 'M0-25V31'
+LEAF_VEIN = 'M0-14l10-5M0-14l-10-5M0-2l12-4M0-2l-12-4M0 10l9-3M0 10l-9-3'
+
+R = 92                      # hex radius, pointy-top
+W = R * math.sqrt(3)        # hex width
+CX = 256
+CY = 256 - 0.75 * R         # top hex centre, so the trio's centre sits at 256
+ROUND = 14                  # stroke that rounds the covered tile's corners
+DEPTH = 13                  # the covered tile's lip
+
+
+def hex_path(cx, cy, r):
+    pts = [(cx + r * math.cos(math.radians(-90 + 60 * k)), cy + r * math.sin(math.radians(-90 + 60 * k))) for k in range(6)]
+    return 'M' + 'L'.join(f'{x:.1f},{y:.1f}' for x, y in pts) + 'Z'
+
+
+def glyph_path(font, ch, cx, cy, size):
+    """Outline of one digit, centred on (cx, cy), in icon coordinates."""
+    gs = font.getGlyphSet()
+    name = font.getBestCmap()[ord(ch)]
+    upm = font['head'].unitsPerEm
+    s = size / upm
+    bounds = font['glyf'][name].coordinates  # glyph points, for its ink box
+    xs = [p[0] for p in bounds]; ys = [p[1] for p in bounds]
+    mx, my = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    pen = SVGPathPen(gs, lambda v: f'{v:.1f}')
+    gs[name].draw(TransformPen(pen, (s, 0, 0, -s, cx - mx * s, cy + my * s)))
+    return pen.getCommands()
+
+
+def parts():
+    """The icon as (kind, data) parts, shared by the SVG and the Android vector."""
+    font = instantiateVariableFont(TTFont(FONT), {'wght': 800, 'wdth': 100})
+    bl, br = (CX - W / 2, CY + 1.5 * R), (CX + W / 2, CY + 1.5 * R)
+    return [
+        ('open', hex_path(bl[0], bl[1] + 4, R)),
+        ('open', hex_path(br[0], br[1] + 4, R)),
+        ('fill', glyph_path(font, '2', bl[0], bl[1] + 4, 118), N2),
+        ('fill', glyph_path(font, '1', br[0], br[1] + 4, 118), N1),
+        ('covered', hex_path(CX, CY + DEPTH, R), TILE_D),
+        ('covered', hex_path(CX, CY, R), TILE),
+        ('leaf', (CX, CY, 1.85, -12)),
+    ]
+
+
+def svg(ps):
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">', f'  <rect width="512" height="512" fill="{BG}"/>']
+    for p in ps:
+        if p[0] == 'open':
+            out.append(f'  <path d="{p[1]}" fill="{GROUND}" stroke="{LINE}" stroke-width="5" stroke-linejoin="round"/>')
+        elif p[0] == 'fill':
+            out.append(f'  <path d="{p[1]}" fill="{p[2]}"/>')
+        elif p[0] == 'covered':
+            out.append(f'  <path d="{p[1]}" fill="{p[2]}" stroke="{p[2]}" stroke-width="{ROUND}" stroke-linejoin="round"/>')
+        elif p[0] == 'leaf':
+            x, y, s, rot = p[1]
+            out.append(f'  <g transform="translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})">')
+            out.append(f'    <path d="{BLADE}" fill="{LEAF}" stroke="{RIB}" stroke-width="2.2" stroke-linejoin="round"/>')
+            out.append(f'    <path d="{LEAF_RIB}" fill="none" stroke="{RIB}" stroke-width="2.6" stroke-linecap="round"/>')
+            out.append(f'    <path d="{LEAF_VEIN}" fill="none" stroke="{RIB}" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".8"/>')
+            out.append('  </g>')
+    out.append('</svg>')
+    return '\n'.join(out) + '\n'
+
+
+def android(ps):
+    """Adaptive-icon foreground: 108dp canvas, the art kept inside the 66dp safe circle."""
+    # Farthest point of the trio from the centre: the outer bottom corners of the open hexes.
+    far = math.hypot(W, 0.75 * R + 0.5 * R + 4) + 3
+    s = 32.0 / far
+    t = 54 - 256 * s
+    a = 'android:'
+    out = ['<?xml version="1.0" encoding="utf-8"?>',
+           '<!-- Generated by tools/store-art/icon.py: edit that, not this. -->',
+           '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
+           '    android:width="108dp" android:height="108dp"',
+           '    android:viewportWidth="108" android:viewportHeight="108">',
+           f'    <group {a}scaleX="{s:.5f}" {a}scaleY="{s:.5f}" {a}translateX="{t:.3f}" {a}translateY="{t:.3f}">']
+    for p in ps:
+        if p[0] == 'open':
+            out.append(f'        <path {a}fillColor="{GROUND}" {a}strokeColor="{LINE}" {a}strokeWidth="5" {a}strokeLineJoin="round" {a}pathData="{p[1]}" />')
+        elif p[0] == 'fill':
+            out.append(f'        <path {a}fillColor="{p[2]}" {a}pathData="{p[1]}" />')
+        elif p[0] == 'covered':
+            out.append(f'        <path {a}fillColor="{p[2]}" {a}strokeColor="{p[2]}" {a}strokeWidth="{ROUND}" {a}strokeLineJoin="round" {a}pathData="{p[1]}" />')
+        elif p[0] == 'leaf':
+            x, y, sc, rot = p[1]
+            out.append(f'        <group {a}translateX="{x:.1f}" {a}translateY="{y:.1f}" {a}rotation="{rot}" {a}scaleX="{sc}" {a}scaleY="{sc}">')
+            out.append(f'            <path {a}fillColor="{LEAF}" {a}strokeColor="{RIB}" {a}strokeWidth="2.2" {a}strokeLineJoin="round" {a}pathData="{BLADE}" />')
+            out.append(f'            <path {a}strokeColor="{RIB}" {a}strokeWidth="2.6" {a}strokeLineCap="round" {a}pathData="{LEAF_RIB}" />')
+            out.append(f'            <path {a}strokeColor="{RIB}" {a}strokeWidth="1.8" {a}strokeLineCap="round" {a}strokeAlpha="0.8" {a}pathData="{LEAF_VEIN}" />')
+            out.append('        </group>')
+    out += ['    </group>', '</vector>']
+    return '\n'.join(out) + '\n'
+
+
+def png(src, dst, size):
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(['inkscape', str(src), '--export-background-opacity=1', '-w', str(size), '-h', str(size), '-o', str(dst)],
+                   check=True, capture_output=True)
+
+
+def main():
+    ps = parts()
+    icon = ROOT / 'icons/icon.svg'
+    icon.write_text(svg(ps))
+    (ROOT / 'android/app/src/main/res/drawable/ic_launcher_foreground.xml').write_text(android(ps))
+    (ROOT / 'android/app/src/main/res/values/icon.xml').write_text(
+        f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="icon_background">{BG}</color>\n</resources>\n')
+    targets = {'icons/icon-512.png': 512, 'icons/icon-192.png': 192, 'icons/icon-180.png': 180,
+               'desktop/build/icon.png': 1024,
+               'fastlane/metadata/android/en-US/images/icon.png': 512}
+    for d, n in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}.items():
+        targets[f'android/app/src/main/res/mipmap-{d}/ic_launcher.png'] = n
+    for n in (16, 24, 32, 48, 64, 128, 256, 512):
+        targets[f'desktop/build/icons/{n}x{n}.png'] = n
+    for rel, n in targets.items():
+        png(icon, ROOT / rel, n)
+    print(f'wrote icons/icon.svg, the Android foreground and {len(targets)} PNGs')
+
+
+if __name__ == '__main__':
+    main()
